@@ -1,0 +1,196 @@
+import React from 'react';
+import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { render, screen, fireEvent, act } from '@testing-library/react';
+import App from '../../App';
+
+describe('CubeTimer portrait UI (pt-BR)', () => {
+  beforeEach(() => {
+    localStorage.clear();
+  });
+
+  it('renders Portuguese labels, event selector, stats cards, and scramble preview', () => {
+    render(<App />);
+
+    expect(screen.getByText('Atual')).toBeInTheDocument();
+    expect(screen.getByText('Melhor')).toBeInTheDocument();
+    expect(screen.getByText('Ao5')).toBeInTheDocument();
+    expect(screen.getByText('Ao12')).toBeInTheDocument();
+    expect(screen.getByText('+2')).toBeInTheDocument();
+    expect(screen.getByText('DNF')).toBeInTheDocument();
+    expect(screen.getByText('Apagar')).toBeInTheDocument();
+    expect(screen.getByTestId('scramble-preview')).toBeInTheDocument();
+  });
+
+  it('toggles Zen Mode to hide BottomSheet and ScramblePreview while keeping scramble and timer', () => {
+    render(<App />);
+
+    const zenButton = screen.getByRole('button', { name: /zen/i });
+    fireEvent.click(zenButton);
+
+    expect(screen.queryByTestId('bottom-sheet')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('scramble-preview')).not.toBeInTheDocument();
+    expect(screen.getByTestId('timer-display')).toBeInTheDocument();
+  });
+
+  it('switches cube event and updates the scramble and preview', () => {
+    render(<App />);
+
+    const eventSelect = screen.getByLabelText('Modalidade do cubo');
+    fireEvent.change(eventSelect, { target: { value: 'pyra' } });
+
+    expect((eventSelect as HTMLSelectElement).value).toBe('pyra');
+    expect(screen.getByTestId('scramble-preview')).toHaveAttribute(
+      'data-event',
+      'pyra'
+    );
+  });
+
+  it('applies safe-area-inset padding and starts 15s inspection by default while keeping countdown visible on hold', () => {
+    render(<App />);
+    const root = screen.getByTestId('app-root');
+    expect(root.className).toContain('pt-[env(safe-area-inset-top)]');
+    expect(root.className).toContain('pb-[env(safe-area-inset-bottom)]');
+
+    // 15s inspection must be enabled by default and visible as a direct toggle
+    expect(screen.getByTestId('inspection-toggle')).toHaveTextContent('15s');
+
+    const touchZone = screen.getByTestId('timer-touch-zone');
+    // Tap to start 15s inspection directly without opening any hidden menu
+    fireEvent.pointerDown(touchZone);
+    fireEvent.pointerUp(touchZone);
+    expect(screen.getByTestId('timer-display')).toHaveTextContent('15');
+
+    // Hold during inspection -> must still display '15' countdown, not '0.00'
+    fireEvent.pointerDown(touchZone);
+    expect(screen.getByTestId('timer-display')).toHaveTextContent('15');
+  });
+
+  it('switches between 3D and 2D cube preview modes, rotates 3D cube on drag, and navigates scrambles', () => {
+    render(<App />);
+
+    // Container and 3D mode active by default
+    expect(screen.getByTestId('scramble-preview')).toBeInTheDocument();
+    const cube3d = screen.getByTestId('cube-preview-3d');
+    expect(cube3d).toBeInTheDocument();
+
+    // Drag the 3D cube to the right (dx > 0) -> yaw must increase (not inverted horizontally)
+    const [initialYaw] = (cube3d.getAttribute('data-rotation') || '0,0')
+      .split(',')
+      .map(Number);
+    fireEvent.pointerDown(cube3d, { clientX: 50, clientY: 50 });
+    fireEvent.pointerMove(cube3d, { clientX: 95, clientY: 30 });
+    fireEvent.pointerUp(cube3d);
+    const [newYaw] = (cube3d.getAttribute('data-rotation') || '0,0')
+      .split(',')
+      .map(Number);
+    expect(newYaw).toBeGreaterThan(initialYaw);
+
+    // Switch to 2D mode using the 3D/2D switch button
+    const switchBtn = screen.getByTestId('preview-mode-switch');
+    fireEvent.click(switchBtn);
+    expect(screen.getByTestId('cube-preview-2d')).toBeInTheDocument();
+    expect(screen.queryByTestId('cube-preview-3d')).not.toBeInTheDocument();
+
+    // Switch back to 3D mode
+    fireEvent.click(switchBtn);
+    expect(screen.getByTestId('cube-preview-3d')).toBeInTheDocument();
+
+    const scrambleEl = screen.getByTestId('scramble-text');
+    const firstScramble = scrambleEl.textContent;
+
+    const prevBtn = screen.getByRole('button', { name: /scramble anterior/i });
+    const nextBtn = screen.getByRole('button', { name: /próximo scramble/i });
+
+    expect(prevBtn).toBeDisabled();
+
+    fireEvent.click(nextBtn);
+    const secondScramble = scrambleEl.textContent;
+    expect(secondScramble).not.toBe(firstScramble);
+    expect(prevBtn).not.toBeDisabled();
+
+    fireEvent.click(prevBtn);
+    expect(scrambleEl.textContent).toBe(firstScramble);
+
+    fireEvent.click(nextBtn);
+    expect(scrambleEl.textContent).toBe(secondScramble);
+  });
+
+  it('shows "Resolvendo..." while timer is running, reveals time and PB celebration on finish, and renders unseen 3D faces', () => {
+    vi.useFakeTimers();
+    try {
+      render(<App />);
+
+      // 3D cube must render all 6 faces including unseen back-face wings
+      const cube3d = screen.getByTestId('cube-preview-3d');
+      expect(cube3d.querySelectorAll('[data-unseen="true"]').length).toBeGreaterThan(0);
+
+      const touchZone = screen.getByTestId('timer-touch-zone');
+
+      // Start 15s inspection
+      fireEvent.pointerDown(touchZone);
+      fireEvent.pointerUp(touchZone);
+
+      // Hold 350ms to arm -> ready -> release to start running
+      fireEvent.pointerDown(touchZone);
+      act(() => {
+        vi.advanceTimersByTime(350);
+      });
+      fireEvent.pointerUp(touchZone);
+
+      // While running, timer display must show "Resolvendo..." instead of rolling digits
+      expect(screen.getByTestId('timer-display')).toHaveTextContent(/resolvendo/i);
+
+      // Advance 1420ms and stop timer
+      act(() => {
+        vi.advanceTimersByTime(1420);
+      });
+      fireEvent.pointerDown(touchZone);
+      fireEvent.pointerUp(touchZone);
+
+      // Now completed time is revealed and Personal Record (PB) effect is shown
+      expect(screen.getByTestId('timer-display')).not.toHaveTextContent(/resolvendo/i);
+      expect(screen.getByTestId('timer-display')).toHaveTextContent('1.42');
+      expect(screen.getByTestId('pb-celebration')).toBeInTheDocument();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('opens and closes the animated session dropdown and theme drawer smoothly', () => {
+    render(<App />);
+
+    const dropdownTrigger = screen.getByTestId('session-dropdown-trigger');
+    const dropdownMenu = screen.getByTestId('session-dropdown-menu');
+    expect(dropdownMenu).toHaveAttribute('data-open', 'false');
+
+    // Click to open animated session dropdown
+    fireEvent.click(dropdownTrigger);
+    expect(dropdownMenu).toHaveAttribute('data-open', 'true');
+
+    // Select "Principal 2x2" from the animated dropdown menu
+    fireEvent.click(screen.getByTestId('session-option-2x2-default'));
+    expect(dropdownMenu).toHaveAttribute('data-open', 'false');
+    expect(screen.getByTestId('session-dropdown-trigger')).toHaveTextContent(
+      /Principal 2x2/i
+    );
+
+    // Toggle animated theme drawer
+    const themeDrawer = screen.getByTestId('theme-drawer');
+    expect(themeDrawer).toHaveAttribute('data-open', 'false');
+    fireEvent.click(screen.getByLabelText('Aparência'));
+    expect(themeDrawer).toHaveAttribute('data-open', 'true');
+  });
+
+  it('renders premium cuber features including scramble copy, Mo3/consistency stats, and solve trend chart', () => {
+    render(<App />);
+
+    // Copy scramble button exists
+    const copyBtn = screen.getByLabelText('Copiar scramble');
+    expect(copyBtn).toBeInTheDocument();
+    fireEvent.click(copyBtn);
+
+    // Trend chart and extended cuber telemetry exist in BottomSheet
+    expect(screen.getByTestId('solve-trend-chart')).toBeInTheDocument();
+    expect(screen.getByText('Mo3')).toBeInTheDocument();
+  });
+});

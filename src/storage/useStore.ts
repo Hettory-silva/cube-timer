@@ -1,0 +1,465 @@
+import { useState, useEffect, useCallback, useMemo } from 'react';
+import { CubeEvent } from '../core/scramble';
+import { Penalty, SolveRecord } from '../core/stats';
+
+export const STORAGE_KEY = 'cubetimer_v2_state';
+
+export type AccentColor =
+  | '#c4b5fd'
+  | '#2dd4bf'
+  | '#00f0ff'
+  | '#38bdf8'
+  | '#34d399'
+  | '#a78bfa'
+  | '#f472b6'
+  | '#fb923c'
+  | '#fbbf24'
+  | '#fb7185'
+  | '#2563eb';
+
+export type ThemeId =
+  | 'obsidian'
+  | 'cyber'
+  | 'amethyst'
+  | 'sunset'
+  | 'emerald'
+  | 'frost';
+
+export interface ThemePreset {
+  id: ThemeId;
+  name: string;
+  bg: string;
+  surface: string;
+  textPrimary: string;
+  textMuted: string;
+  defaultAccent: AccentColor;
+  isLight?: boolean;
+}
+
+export const THEME_PRESETS: Record<ThemeId, ThemePreset> = {
+  obsidian: {
+    id: 'obsidian',
+    name: 'Tagda Aurora',
+    bg: '#110e24',
+    surface: 'rgba(15, 18, 38, 0.52)',
+    textPrimary: '#eef2ff',
+    textMuted: '#94a3b8',
+    defaultAccent: '#c4b5fd',
+  },
+  cyber: {
+    id: 'cyber',
+    name: 'Cyber Neon',
+    bg: '#050b14',
+    surface: 'rgba(0,240,255,0.06)',
+    textPrimary: '#ecfeff',
+    textMuted: '#64748b',
+    defaultAccent: '#00f0ff',
+  },
+  amethyst: {
+    id: 'amethyst',
+    name: 'Ametista',
+    bg: '#0c0617',
+    surface: 'rgba(167,139,250,0.07)',
+    textPrimary: '#f5f3ff',
+    textMuted: '#7c6f99',
+    defaultAccent: '#a78bfa',
+  },
+  sunset: {
+    id: 'sunset',
+    name: 'Sunset',
+    bg: '#13080e',
+    surface: 'rgba(251,146,60,0.07)',
+    textPrimary: '#fff7ed',
+    textMuted: '#9a7b6c',
+    defaultAccent: '#fb923c',
+  },
+  emerald: {
+    id: 'emerald',
+    name: 'Matrix',
+    bg: '#040e09',
+    surface: 'rgba(52,211,153,0.06)',
+    textPrimary: '#ecfdf5',
+    textMuted: '#5e8c76',
+    defaultAccent: '#34d399',
+  },
+  frost: {
+    id: 'frost',
+    name: 'Claro Frost',
+    bg: '#f1f5f9',
+    surface: 'rgba(15,23,42,0.06)',
+    textPrimary: '#0f172a',
+    textMuted: '#64748b',
+    defaultAccent: '#2563eb',
+    isLight: true,
+  },
+};
+
+export interface AppearanceSettings {
+  themeId: ThemeId;
+  accentColor: AccentColor;
+  glowEnabled: boolean;
+  inspectionEnabled: boolean;
+  zenMode: boolean;
+  sheetExpanded: boolean;
+}
+
+export interface SessionData {
+  id: string;
+  name: string;
+  event: CubeEvent;
+  solves: SolveRecord[];
+}
+
+export interface StoreState {
+  selectedEvent: CubeEvent;
+  activeSessionId: string;
+  activeSessionByEvent: Record<CubeEvent, string>;
+  sessions: SessionData[];
+  settings: AppearanceSettings;
+}
+
+const DEFAULT_SESSIONS: SessionData[] = [
+  { id: '3x3-default', name: 'Principal', event: '3x3', solves: [] },
+  { id: '2x2-default', name: 'Principal 2x2', event: '2x2', solves: [] },
+  { id: '4x4-default', name: 'Principal 4x4', event: '4x4', solves: [] },
+  { id: 'pyra-default', name: 'Principal Pyra', event: 'pyra', solves: [] },
+];
+
+const DEFAULT_STATE: StoreState = {
+  selectedEvent: '3x3',
+  activeSessionId: '3x3-default',
+  activeSessionByEvent: {
+    '3x3': '3x3-default',
+    '2x2': '2x2-default',
+    '4x4': '4x4-default',
+    pyra: 'pyra-default',
+  },
+  sessions: DEFAULT_SESSIONS,
+  settings: {
+    themeId: 'obsidian',
+    accentColor: '#c4b5fd',
+    glowEnabled: true,
+    inspectionEnabled: true,
+    zenMode: false,
+    sheetExpanded: false,
+  },
+};
+
+const VALID_EVENTS: CubeEvent[] = ['3x3', '2x2', '4x4', 'pyra'];
+const VALID_THEMES: ThemeId[] = [
+  'obsidian',
+  'cyber',
+  'amethyst',
+  'sunset',
+  'emerald',
+  'frost',
+];
+const VALID_ACCENTS: AccentColor[] = [
+  '#c4b5fd',
+  '#2dd4bf',
+  '#00f0ff',
+  '#38bdf8',
+  '#34d399',
+  '#a78bfa',
+  '#f472b6',
+  '#fb923c',
+  '#fbbf24',
+  '#fb7185',
+  '#2563eb',
+];
+
+function isPlainObject(val: unknown): val is Record<string, unknown> {
+  return typeof val === 'object' && val !== null && !Array.isArray(val);
+}
+
+function loadInitialState(): StoreState {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return DEFAULT_STATE;
+    const parsed = JSON.parse(raw);
+    if (!isPlainObject(parsed)) return DEFAULT_STATE;
+
+    const rawSessions = Array.isArray(parsed.sessions) ? parsed.sessions : [];
+    const validSessions: SessionData[] = [];
+
+    for (const item of rawSessions) {
+      if (!isPlainObject(item)) continue;
+      if (
+        typeof item.id !== 'string' ||
+        typeof item.name !== 'string' ||
+        !VALID_EVENTS.includes(item.event as CubeEvent) ||
+        !Array.isArray(item.solves)
+      ) {
+        continue;
+      }
+      const validSolves: SolveRecord[] = item.solves.filter(
+        (s): s is SolveRecord =>
+          isPlainObject(s) &&
+          typeof s.id === 'string' &&
+          typeof s.timeMs === 'number' &&
+          (s.penalty === null || s.penalty === '+2' || s.penalty === 'DNF') &&
+          typeof s.scramble === 'string'
+      );
+      validSessions.push({
+        id: item.id,
+        name: item.name,
+        event: item.event as CubeEvent,
+        solves: validSolves,
+      });
+    }
+
+    if (validSessions.length === 0) {
+      validSessions.push(
+        ...DEFAULT_SESSIONS.map((d) => ({ ...d, solves: [] }))
+      );
+    }
+
+    const candidateActiveId =
+      typeof parsed.activeSessionId === 'string' &&
+      validSessions.some((s) => s.id === parsed.activeSessionId)
+        ? parsed.activeSessionId
+        : validSessions[0].id;
+
+    const activeSess =
+      validSessions.find((s) => s.id === candidateActiveId) || validSessions[0];
+    const selectedEvent: CubeEvent = activeSess.event;
+
+    const rawActiveMap = isPlainObject(parsed.activeSessionByEvent)
+      ? parsed.activeSessionByEvent
+      : {};
+    const activeSessionByEvent = { ...DEFAULT_STATE.activeSessionByEvent };
+
+    for (const ev of VALID_EVENTS) {
+      const candidateId = rawActiveMap[ev];
+      const exists =
+        typeof candidateId === 'string' &&
+        validSessions.some((s) => s.id === candidateId);
+      activeSessionByEvent[ev] = exists
+        ? candidateId
+        : (validSessions.find((s) => s.event === ev) || activeSess).id;
+    }
+
+    const rawSettings = isPlainObject(parsed.settings) ? parsed.settings : {};
+    const themeId: ThemeId = VALID_THEMES.includes(
+      rawSettings.themeId as ThemeId
+    )
+      ? (rawSettings.themeId as ThemeId)
+      : DEFAULT_STATE.settings.themeId;
+
+    const settings: AppearanceSettings = {
+      themeId,
+      accentColor: VALID_ACCENTS.includes(
+        rawSettings.accentColor as AccentColor
+      )
+        ? (rawSettings.accentColor as AccentColor)
+        : DEFAULT_STATE.settings.accentColor,
+      glowEnabled:
+        typeof rawSettings.glowEnabled === 'boolean'
+          ? rawSettings.glowEnabled
+          : DEFAULT_STATE.settings.glowEnabled,
+      inspectionEnabled:
+        typeof rawSettings.inspectionEnabled === 'boolean'
+          ? rawSettings.inspectionEnabled
+          : DEFAULT_STATE.settings.inspectionEnabled,
+      zenMode:
+        typeof rawSettings.zenMode === 'boolean'
+          ? rawSettings.zenMode
+          : DEFAULT_STATE.settings.zenMode,
+      sheetExpanded:
+        typeof rawSettings.sheetExpanded === 'boolean'
+          ? rawSettings.sheetExpanded
+          : DEFAULT_STATE.settings.sheetExpanded,
+    };
+
+    return {
+      selectedEvent,
+      activeSessionId: activeSess.id,
+      activeSessionByEvent,
+      sessions: validSessions,
+      settings,
+    };
+  } catch {
+    return DEFAULT_STATE;
+  }
+}
+
+export function useStore() {
+  const [state, setState] = useState<StoreState>(() => loadInitialState());
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    } catch {
+      // Ignore quota errors
+    }
+  }, [state]);
+
+  const activeSession = useMemo(() => {
+    return (
+      state.sessions.find((s) => s.id === state.activeSessionId) ||
+      state.sessions[0]
+    );
+  }, [state.activeSessionId, state.sessions]);
+
+  const currentEventSessions = useMemo(
+    () => state.sessions.filter((s) => s.event === state.selectedEvent),
+    [state.sessions, state.selectedEvent]
+  );
+
+  // Changes the chosen cube for the active session
+  const setEvent = useCallback((event: CubeEvent) => {
+    setState((prev) => {
+      const activeId = prev.activeSessionId;
+      return {
+        ...prev,
+        selectedEvent: event,
+        sessions: prev.sessions.map((s) =>
+          s.id === activeId ? { ...s, event } : s
+        ),
+        activeSessionByEvent: {
+          ...prev.activeSessionByEvent,
+          [event]: activeId,
+        },
+      };
+    });
+  }, []);
+
+  // Selects a session and adopts that session's chosen cube
+  const selectSession = useCallback((sessionId: string) => {
+    setState((prev) => {
+      const target = prev.sessions.find((s) => s.id === sessionId);
+      if (!target) return prev;
+      return {
+        ...prev,
+        activeSessionId: target.id,
+        selectedEvent: target.event,
+        activeSessionByEvent: {
+          ...prev.activeSessionByEvent,
+          [target.event]: target.id,
+        },
+      };
+    });
+  }, []);
+
+  // Creates a new session bound to the user's chosen cube
+  const createSession = useCallback((name: string, chosenEvent?: CubeEvent) => {
+    const trimmed = name.trim();
+    if (!trimmed) return;
+    setState((prev) => {
+      const targetEvent = chosenEvent ?? prev.selectedEvent;
+      const id = `${targetEvent}-${Date.now()}-${Math.random()
+        .toString(36)
+        .slice(2, 6)}`;
+      const newSession: SessionData = {
+        id,
+        name: trimmed,
+        event: targetEvent,
+        solves: [],
+      };
+      return {
+        ...prev,
+        selectedEvent: targetEvent,
+        activeSessionId: id,
+        sessions: [...prev.sessions, newSession],
+        activeSessionByEvent: {
+          ...prev.activeSessionByEvent,
+          [targetEvent]: id,
+        },
+      };
+    });
+  }, []);
+
+  const addSolve = useCallback(
+    (timeMs: number, penalty: Penalty, scramble: string) => {
+      setState((prev) => {
+        const activeId = prev.activeSessionId;
+        const newSolve: SolveRecord = {
+          id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+          event: prev.selectedEvent,
+          timeMs,
+          penalty,
+          scramble,
+          createdAt: Date.now(),
+        };
+        return {
+          ...prev,
+          sessions: prev.sessions.map((s) =>
+            s.id === activeId ? { ...s, solves: [newSolve, ...s.solves] } : s
+          ),
+        };
+      });
+    },
+    []
+  );
+
+  const togglePenalty = useCallback(
+    (solveId: string, penalty: Exclude<Penalty, null>) => {
+      setState((prev) => {
+        const activeId = prev.activeSessionId;
+        return {
+          ...prev,
+          sessions: prev.sessions.map((s) =>
+            s.id === activeId
+              ? {
+                  ...s,
+                  solves: s.solves.map((solve) =>
+                    solve.id === solveId
+                      ? {
+                          ...solve,
+                          penalty: solve.penalty === penalty ? null : penalty,
+                        }
+                      : solve
+                  ),
+                }
+              : s
+          ),
+        };
+      });
+    },
+    []
+  );
+
+  const deleteSolve = useCallback((solveId: string) => {
+    setState((prev) => {
+      const activeId = prev.activeSessionId;
+      return {
+        ...prev,
+        sessions: prev.sessions.map((s) =>
+          s.id === activeId
+            ? {
+                ...s,
+                solves: s.solves.filter((solve) => solve.id !== solveId),
+              }
+            : s
+        ),
+      };
+    });
+  }, []);
+
+  const updateSettings = useCallback(
+    (partial: Partial<AppearanceSettings>) => {
+      setState((prev) => ({
+        ...prev,
+        settings: {
+          ...prev.settings,
+          ...partial,
+        },
+      }));
+    },
+    []
+  );
+
+  return {
+    state,
+    activeSession,
+    allSessions: state.sessions,
+    currentEventSessions,
+    setEvent,
+    selectSession,
+    createSession,
+    addSolve,
+    togglePenalty,
+    deleteSolve,
+    updateSettings,
+  };
+}
