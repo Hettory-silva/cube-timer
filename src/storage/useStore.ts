@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback, useMemo } from 'react';
+import { Preferences } from '@capacitor/preferences';
 import { CubeEvent } from '../core/scramble';
 import { Penalty, SolveRecord } from '../core/stats';
 
@@ -172,12 +173,11 @@ function isPlainObject(val: unknown): val is Record<string, unknown> {
   return typeof val === 'object' && val !== null && !Array.isArray(val);
 }
 
-function loadInitialState(): StoreState {
+function parseAndSanitizeState(raw: string | null): StoreState | null {
+  if (!raw) return null;
   try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) return DEFAULT_STATE;
     const parsed = JSON.parse(raw);
-    if (!isPlainObject(parsed)) return DEFAULT_STATE;
+    if (!isPlainObject(parsed)) return null;
 
     const rawSessions = Array.isArray(parsed.sessions) ? parsed.sessions : [];
     const validSessions: SessionData[] = [];
@@ -279,6 +279,15 @@ function loadInitialState(): StoreState {
       settings,
     };
   } catch {
+    return null;
+  }
+}
+
+function loadInitialState(): StoreState {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    return parseAndSanitizeState(raw) || DEFAULT_STATE;
+  } catch {
     return DEFAULT_STATE;
   }
 }
@@ -286,9 +295,41 @@ function loadInitialState(): StoreState {
 export function useStore() {
   const [state, setState] = useState<StoreState>(() => loadInitialState());
 
+  // On mount: request persistent storage & hydrate from native Android SharedPreferences if localStorage was empty
   useEffect(() => {
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      navigator.storage?.persist?.();
+    } catch {
+      // ignore if unsupported
+    }
+    let cancelled = false;
+    Preferences.get({ key: STORAGE_KEY })
+      .then(({ value }) => {
+        if (cancelled || !value) return;
+        const localRaw = localStorage.getItem(STORAGE_KEY);
+        if (!localRaw) {
+          const restored = parseAndSanitizeState(value);
+          if (restored) {
+            setState(restored);
+          }
+        }
+      })
+      .catch(() => {
+        // ignore in test/browser fallback
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  // Persist every change to both localStorage and native Android SharedPreferences (@capacitor/preferences)
+  useEffect(() => {
+    try {
+      const serialized = JSON.stringify(state);
+      localStorage.setItem(STORAGE_KEY, serialized);
+      Preferences.set({ key: STORAGE_KEY, value: serialized }).catch(() => {
+        // ignore in test environment
+      });
     } catch {
       // Ignore quota errors
     }
