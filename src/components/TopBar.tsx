@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { ChevronDown, Eye, EyeOff, Plus, SlidersHorizontal } from 'lucide-react';
+import { Check, ChevronDown, Eye, EyeOff, Plus, SlidersHorizontal } from 'lucide-react';
 import { CubeEvent, EVENT_LABELS } from '../core/scramble';
 import {
   AccentColor,
@@ -110,7 +110,7 @@ export function TopBar({
             ))}
           </select>
 
-          {/* Minimalist Event Switcher: Clean inline tabs with accent underline */}
+          {/* Minimalist Event Switcher */}
           <div
             title="Cubo da sessão"
             className="flex items-center gap-0.5 shrink-0"
@@ -136,7 +136,7 @@ export function TopBar({
 
           <span className="text-white/[0.12] text-xs select-none">/</span>
 
-          {/* Minimalist Session Trigger */}
+          {/* Minimalist Session Trigger & Animated Dropbox */}
           <div className="relative min-w-0" ref={dropdownRef}>
             <select
               aria-label="Sessão ativa"
@@ -155,50 +155,82 @@ export function TopBar({
               type="button"
               data-testid="session-dropdown-trigger"
               onClick={() => setSessionDropdownOpen((o) => !o)}
-              className="tap-press inline-flex items-center gap-1 h-7 px-2 rounded-[5px] hover:bg-white/[0.05] text-xs font-medium text-[#9e9ea6] hover:text-[#ededed] max-w-[120px]"
+              className={`tap-press inline-flex items-center gap-1 h-7 px-2 rounded-[5px] text-xs font-medium max-w-[120px] ${
+                sessionDropdownOpen
+                  ? 'bg-white/[0.08] text-[#ededed]'
+                  : 'hover:bg-white/[0.05] text-[#9e9ea6] hover:text-[#ededed]'
+              }`}
             >
               <span className="truncate">{activeSession.name}</span>
               <ChevronDown
                 size={12}
                 strokeWidth={1.5}
-                className={`text-[#686870] shrink-0 transition-transform duration-150 ${
-                  sessionDropdownOpen ? 'rotate-180' : 'rotate-0'
+                className={`text-[#686870] shrink-0 transition-transform duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                  sessionDropdownOpen ? 'rotate-180 text-[#ededed]' : 'rotate-0'
                 }`}
               />
             </button>
 
-            {/* Dropdown Menu */}
+            {/* Animated Dropbox Menu with staggered item cascade */}
             <div
               data-testid="session-dropdown-menu"
               data-open={sessionDropdownOpen ? 'true' : 'false'}
-              className={`absolute left-0 top-full mt-1.5 w-52 p-1 rounded-[10px] bg-[#141417] border border-white/[0.08] shadow-[0_12px_28px_rgba(0,0,0,0.65)] origin-top-left transition-[transform,opacity] duration-150 z-50 ${
+              className={`absolute left-0 top-full mt-1.5 w-56 p-1.5 rounded-[10px] bg-[#141417]/95 backdrop-blur-md border border-white/[0.1] shadow-[0_16px_36px_rgba(0,0,0,0.75)] origin-top-left transition-[transform,opacity] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] z-50 ${
                 sessionDropdownOpen
                   ? 'opacity-100 scale-100 translate-y-0 pointer-events-auto'
-                  : 'opacity-0 scale-[0.97] -translate-y-1 pointer-events-none'
+                  : 'opacity-0 scale-[0.94] -translate-y-2 pointer-events-none'
               }`}
             >
               <div className="max-h-44 overflow-y-auto space-y-0.5">
-                {sessions.map((s) => {
+                {sessions.map((s, idx) => {
                   const isCurrent = s.id === activeSession.id;
                   return (
                     <button
                       key={s.id}
                       type="button"
                       data-testid={`session-option-${s.id}`}
+                      style={{
+                        transitionDelay: sessionDropdownOpen
+                          ? `${idx * 25}ms`
+                          : '0ms',
+                      }}
                       onClick={() => {
                         onSelectSession(s.id);
                         setSessionDropdownOpen(false);
                       }}
-                      className={`tap-row w-full flex items-center justify-between h-7 px-2.5 rounded-[6px] text-left text-xs ${
+                      className={`tap-row w-full flex items-center justify-between h-8 px-2.5 rounded-[6px] text-left text-xs transition-[transform,opacity,background-color,color] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                        sessionDropdownOpen
+                          ? 'opacity-100 translate-x-0'
+                          : 'opacity-0 -translate-x-1.5'
+                      } ${
                         isCurrent
-                          ? 'bg-white/[0.07] text-[#ededed] font-medium'
-                          : 'text-[#9e9ea6] hover:bg-white/[0.04] hover:text-[#ededed]'
+                          ? 'bg-white/[0.08] text-[#ededed] font-medium'
+                          : 'text-[#9e9ea6] hover:bg-white/[0.05] hover:translate-x-0.5 hover:text-[#ededed]'
                       }`}
                     >
-                      <span className="truncate">{s.name}</span>
-                      <span className="flex items-center gap-1 shrink-0 font-mono text-[11px] text-[#686870] tabular-nums">
+                      <span className="flex items-center gap-2 min-w-0">
+                        <span
+                          style={{
+                            backgroundColor: isCurrent
+                              ? settings.accentColor
+                              : 'transparent',
+                          }}
+                          className={`w-1.5 h-1.5 rounded-full shrink-0 transition-transform duration-200 ${
+                            isCurrent ? 'scale-100' : 'scale-0'
+                          }`}
+                        />
+                        <span className="truncate">{s.name}</span>
+                      </span>
+                      <span className="flex items-center gap-1.5 shrink-0 font-mono text-[11px] text-[#686870] tabular-nums">
                         <span>{SHORT_EVENT_NAMES[s.event]}</span>
                         <span>·{s.solves.length}</span>
+                        {isCurrent && (
+                          <Check
+                            size={12}
+                            strokeWidth={1.75}
+                            style={{ color: settings.accentColor }}
+                          />
+                        )}
                       </span>
                     </button>
                   );
@@ -209,7 +241,7 @@ export function TopBar({
                   type="button"
                   aria-label="Nova sessão"
                   onClick={handleOpenCreateSession}
-                  className="tap-row w-full flex items-center gap-1.5 h-7 px-2.5 rounded-[6px] text-left text-xs text-[#9e9ea6] hover:text-[#ededed] hover:bg-white/[0.04]"
+                  className="tap-row w-full flex items-center gap-1.5 h-7 px-2.5 rounded-[6px] text-left text-xs text-[#9e9ea6] hover:text-[#ededed] hover:bg-white/[0.05]"
                 >
                   <Plus size={13} strokeWidth={1.5} className="text-[#686870]" />
                   <span>Nova sessão</span>
@@ -273,105 +305,119 @@ export function TopBar({
         </div>
       </div>
 
-      {/* Create Session Popover */}
-      {creatingSession && (
-        <form
-          data-testid="create-session-drawer"
-          data-open="true"
-          onSubmit={handleCreateSubmit}
-          className="mt-2 p-2.5 rounded-[10px] bg-[#141417] border border-white/[0.08] space-y-2"
-        >
-          <div className="flex items-center gap-2">
-            <input
-              type="text"
-              value={newSessionName}
-              onChange={(e) => setNewSessionName(e.target.value)}
-              placeholder="Nome da sessão"
-              className="flex-1 h-7 bg-[#0e0e10] border border-white/[0.08] rounded-[6px] px-2.5 text-xs text-[#ededed] placeholder:text-[#686870] focus:outline-none focus:border-white/[0.2]"
-            />
-            <button
-              type="submit"
-              className="h-7 px-3 rounded-[6px] bg-[#ededed] text-xs font-medium text-[#0e0e10]"
-            >
-              Criar
-            </button>
-          </div>
-
-          <div className="flex items-center justify-between text-xs">
-            <span className="text-[#9e9ea6]">Cubo da sessão</span>
-            <div className="flex items-center gap-1">
-              {EVENT_ORDER.map((ev) => (
-                <button
-                  key={ev}
-                  type="button"
-                  onClick={() => setNewSessionEvent(ev)}
-                  className={`h-6 px-2 rounded-[4px] text-xs font-medium transition-colors ${
-                    newSessionEvent === ev
-                      ? 'bg-white/[0.08] text-[#ededed]'
-                      : 'text-[#686870]'
-                  }`}
-                >
-                  {SHORT_EVENT_NAMES[ev]}
-                </button>
-              ))}
+      {/* Animated Create Session Popover */}
+      <div
+        data-testid="create-session-drawer"
+        data-open={creatingSession ? 'true' : 'false'}
+        className={`grid transition-[grid-template-rows,opacity,margin] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+          creatingSession
+            ? 'grid-rows-[1fr] opacity-100 mt-2'
+            : 'grid-rows-[0fr] opacity-0 mt-0 pointer-events-none'
+        }`}
+      >
+        <div className="overflow-hidden">
+          <form
+            onSubmit={handleCreateSubmit}
+            className="p-2.5 rounded-[10px] bg-[#141417] border border-white/[0.08] space-y-2"
+          >
+            <div className="flex items-center gap-2">
+              <input
+                type="text"
+                value={newSessionName}
+                onChange={(e) => setNewSessionName(e.target.value)}
+                placeholder="Nome da sessão"
+                className="flex-1 h-7 bg-[#0e0e10] border border-white/[0.08] rounded-[6px] px-2.5 text-xs text-[#ededed] placeholder:text-[#686870] focus:outline-none focus:border-white/[0.2]"
+              />
+              <button
+                type="submit"
+                className="tap-press h-7 px-3 rounded-[6px] bg-[#ededed] text-xs font-medium text-[#0e0e10]"
+              >
+                Criar
+              </button>
             </div>
-          </div>
-        </form>
-      )}
 
-      {/* Appearance Popover */}
+            <div className="flex items-center justify-between text-xs">
+              <span className="text-[#9e9ea6]">Cubo da sessão</span>
+              <div className="flex items-center gap-1">
+                {EVENT_ORDER.map((ev) => (
+                  <button
+                    key={ev}
+                    type="button"
+                    onClick={() => setNewSessionEvent(ev)}
+                    className={`tap-press h-6 px-2 rounded-[4px] text-xs font-medium ${
+                      newSessionEvent === ev
+                        ? 'bg-white/[0.08] text-[#ededed]'
+                        : 'text-[#686870]'
+                    }`}
+                  >
+                    {SHORT_EVENT_NAMES[ev]}
+                  </button>
+                ))}
+              </div>
+            </div>
+          </form>
+        </div>
+      </div>
+
+      {/* Animated Appearance Popover */}
       <div
         data-testid="theme-drawer"
         data-open={showAppearance ? 'true' : 'false'}
-        className={
+        className={`grid transition-[grid-template-rows,opacity,margin] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] ${
           showAppearance
-            ? 'mt-2 p-2.5 rounded-[10px] bg-[#141417] border border-white/[0.08] space-y-2.5 text-xs'
-            : 'hidden'
-        }
+            ? 'grid-rows-[1fr] opacity-100 mt-2'
+            : 'grid-rows-[0fr] opacity-0 mt-0 pointer-events-none'
+        }`}
       >
-        <div className="grid grid-cols-3 gap-1.5">
-          {(Object.keys(THEME_PRESETS) as ThemeId[]).map((tId) => {
-            const preset = THEME_PRESETS[tId];
-            const isSelected = settings.themeId === tId;
-            return (
-              <button
-                key={tId}
-                type="button"
-                onClick={() => handleSelectTheme(tId)}
-                className={`flex items-center gap-1.5 h-7 px-2 rounded-[6px] border text-xs transition-colors duration-150 ${
-                  isSelected
-                    ? 'border-white/[0.18] bg-white/[0.06] text-[#ededed]'
-                    : 'border-white/[0.06] bg-transparent text-[#9e9ea6] hover:text-[#ededed]'
-                }`}
-              >
-                <span
-                  style={{ backgroundColor: preset.bg }}
-                  className="w-2.5 h-2.5 rounded-full border border-white/20 shrink-0"
-                />
-                <span className="truncate">{preset.name}</span>
-              </button>
-            );
-          })}
-        </div>
+        <div className="overflow-hidden">
+          <div className="p-2.5 rounded-[10px] bg-[#141417] border border-white/[0.08] space-y-2.5 text-xs">
+            <div className="grid grid-cols-3 gap-1.5">
+              {(Object.keys(THEME_PRESETS) as ThemeId[]).map((tId) => {
+                const preset = THEME_PRESETS[tId];
+                const isSelected = settings.themeId === tId;
+                return (
+                  <button
+                    key={tId}
+                    type="button"
+                    onClick={() => handleSelectTheme(tId)}
+                    className={`tap-press flex items-center gap-1.5 h-7 px-2 rounded-[6px] border text-xs ${
+                      isSelected
+                        ? 'border-white/[0.18] bg-white/[0.06] text-[#ededed]'
+                        : 'border-white/[0.06] bg-transparent text-[#9e9ea6] hover:text-[#ededed]'
+                    }`}
+                  >
+                    <span
+                      style={{ backgroundColor: preset.bg }}
+                      className="w-2.5 h-2.5 rounded-full border border-white/20 shrink-0"
+                    />
+                    <span className="truncate">{preset.name}</span>
+                  </button>
+                );
+              })}
+            </div>
 
-        <div className="flex items-center justify-between pt-2 border-t border-white/[0.06]">
-          <span className="text-xs text-[#9e9ea6]">Destaque</span>
-          <div className="flex items-center gap-2">
-            {ACCENT_PALETTE.map((item) => (
-              <button
-                key={item.color}
-                type="button"
-                title={item.label}
-                aria-label={`Cor ${item.label}`}
-                onClick={() => onUpdateSettings({ accentColor: item.color })}
-                style={{ backgroundColor: item.color }}
-                className={`w-3.5 h-3.5 rounded-full transition-transform duration-150 ${
-                  settings.accentColor === item.color
-                    ? 'scale-110 ring-1 ring-[#ededed] ring-offset-2 ring-offset-[#141417]'
-                    : 'opacity-70 hover:opacity-100'
-                }`}
-              />
-            ))}
+            <div className="flex items-center justify-between pt-2 border-t border-white/[0.06]">
+              <span className="text-xs text-[#9e9ea6]">Destaque</span>
+              <div className="flex items-center gap-2">
+                {ACCENT_PALETTE.map((item) => (
+                  <button
+                    key={item.color}
+                    type="button"
+                    title={item.label}
+                    aria-label={`Cor ${item.label}`}
+                    onClick={() =>
+                      onUpdateSettings({ accentColor: item.color })
+                    }
+                    style={{ backgroundColor: item.color }}
+                    className={`tap-press w-3.5 h-3.5 rounded-full ${
+                      settings.accentColor === item.color
+                        ? 'scale-110 ring-1 ring-[#ededed] ring-offset-2 ring-offset-[#141417]'
+                        : 'opacity-70 hover:opacity-100'
+                    }`}
+                  />
+                ))}
+              </div>
+            </div>
           </div>
         </div>
       </div>

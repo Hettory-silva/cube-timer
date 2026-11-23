@@ -46,78 +46,105 @@ export function BottomSheet({
       data-testid="bottom-sheet"
       className="relative z-20 px-5 pb-3 pt-1"
     >
-      {/* Selected Solve Inspector Strip */}
-      {inspectedSolve && (
-        <div className="mb-2 p-2.5 rounded-[8px] bg-[#141417] border border-white/[0.08] space-y-1.5 text-xs">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2 font-mono tabular-nums">
-              <span className="text-[#686870]">
-                #{solves.length - solves.indexOf(inspectedSolve)}
-              </span>
-              <span className="font-medium text-sm text-[#ededed]">
-                {formatTimeMs(
-                  inspectedSolve.timeMs,
-                  inspectedSolve.penalty
-                )}
-              </span>
+      {/* Animated Selected Solve Inspector Drawer (Smooth spring expand + pop-in keyed by solve ID) */}
+      <div
+        data-testid="solve-inspector-drawer"
+        data-open={inspectedSolve ? 'true' : 'false'}
+        className={`grid transition-[grid-template-rows,opacity,margin] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+          inspectedSolve
+            ? 'grid-rows-[1fr] opacity-100 mb-2'
+            : 'grid-rows-[0fr] opacity-0 mb-0 pointer-events-none'
+        }`}
+      >
+        <div className="overflow-hidden">
+          {inspectedSolve && (
+            <div
+              key={inspectedSolve.id}
+              style={{
+                borderLeftColor: accentColor,
+              }}
+              className="animate-pop-card p-2.5 rounded-[8px] bg-[#141417] border border-white/[0.1] border-l-2 space-y-1.5 text-xs shadow-[0_8px_20px_rgba(0,0,0,0.45)]"
+            >
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-2 font-mono tabular-nums">
+                  <span className="text-[#686870]">
+                    #{solves.length - solves.indexOf(inspectedSolve)}
+                  </span>
+                  <span
+                    style={{
+                      color:
+                        inspectedSolve.id === stats.bestId
+                          ? accentColor
+                          : '#ededed',
+                    }}
+                    className="font-display font-medium text-sm"
+                  >
+                    {formatTimeMs(
+                      inspectedSolve.timeMs,
+                      inspectedSolve.penalty
+                    )}
+                  </span>
+                </div>
+                <div className="flex items-center gap-1 font-mono text-[11px]">
+                  <button
+                    type="button"
+                    onClick={() => onTogglePenalty(inspectedSolve.id, '+2')}
+                    className={`tap-press h-6 px-2 rounded-[4px] ${
+                      inspectedSolve.penalty === '+2'
+                        ? 'bg-[#fbbf24]/20 text-[#fbbf24]'
+                        : 'bg-white/[0.05] text-[#9e9ea6] hover:text-[#ededed]'
+                    }`}
+                  >
+                    +2
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => onTogglePenalty(inspectedSolve.id, 'DNF')}
+                    className={`tap-press h-6 px-2 rounded-[4px] ${
+                      inspectedSolve.penalty === 'DNF'
+                        ? 'bg-[#e5484d]/20 text-[#e5484d]'
+                        : 'bg-white/[0.05] text-[#9e9ea6] hover:text-[#ededed]'
+                    }`}
+                  >
+                    DNF
+                  </button>
+                  {onLoadScramble && (
+                    <button
+                      type="button"
+                      onClick={() => onLoadScramble(inspectedSolve.scramble)}
+                      className="tap-press h-6 px-2 rounded-[4px] bg-white/[0.05] text-[#9e9ea6] hover:text-[#ededed] font-sans inline-flex items-center gap-1"
+                    >
+                      <RotateCcw size={11} strokeWidth={1.5} />
+                      <span>Repetir</span>
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onDeleteSolve(inspectedSolve.id);
+                      setSelectedSolveId(null);
+                    }}
+                    className="tap-press h-6 px-2 rounded-[4px] bg-white/[0.05] text-[#e5484d] font-sans"
+                  >
+                    Apagar
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setSelectedSolveId(null)}
+                    aria-label="Fechar detalhes do tempo"
+                    className="tap-press h-6 w-6 rounded-[4px] inline-flex items-center justify-center text-[#686870] hover:text-[#ededed]"
+                  >
+                    <X size={13} strokeWidth={1.5} />
+                  </button>
+                </div>
+              </div>
+              <p className="font-mono text-[11px] text-[#9e9ea6] leading-relaxed">
+                {inspectedSolve.scramble}
+              </p>
             </div>
-            <div className="flex items-center gap-1 font-mono text-[11px]">
-              <button
-                type="button"
-                onClick={() => onTogglePenalty(inspectedSolve.id, '+2')}
-                className={`h-6 px-2 rounded-[4px] transition-colors duration-150 ${
-                  inspectedSolve.penalty === '+2'
-                    ? 'bg-white/[0.12] text-[#ededed]'
-                    : 'bg-white/[0.04] text-[#9e9ea6]'
-                }`}
-              >
-                +2
-              </button>
-              <button
-                type="button"
-                onClick={() => onTogglePenalty(inspectedSolve.id, 'DNF')}
-                className={`h-6 px-2 rounded-[4px] transition-colors duration-150 ${
-                  inspectedSolve.penalty === 'DNF'
-                    ? 'bg-[#e5484d]/20 text-[#e5484d]'
-                    : 'bg-white/[0.04] text-[#9e9ea6]'
-                }`}
-              >
-                DNF
-              </button>
-              {onLoadScramble && (
-                <button
-                  type="button"
-                  onClick={() => onLoadScramble(inspectedSolve.scramble)}
-                  className="h-6 px-2 rounded-[4px] bg-white/[0.04] text-[#9e9ea6] hover:text-[#ededed] font-sans inline-flex items-center gap-1 transition-colors duration-150"
-                >
-                  <RotateCcw size={11} strokeWidth={1.5} />
-                  <span>Repetir</span>
-                </button>
-              )}
-              <button
-                type="button"
-                onClick={() => {
-                  onDeleteSolve(inspectedSolve.id);
-                  setSelectedSolveId(null);
-                }}
-                className="h-6 px-2 rounded-[4px] bg-white/[0.04] text-[#e5484d] font-sans transition-colors duration-150"
-              >
-                Apagar
-              </button>
-              <button
-                type="button"
-                onClick={() => setSelectedSolveId(null)}
-                className="h-6 w-6 rounded-[4px] inline-flex items-center justify-center text-[#686870] hover:text-[#ededed]"
-              >
-                <X size={13} strokeWidth={1.5} />
-              </button>
-            </div>
-          </div>
-          <p className="font-mono text-[11px] text-[#9e9ea6] leading-relaxed">
-            {inspectedSolve.scramble}
-          </p>
+          )}
         </div>
-      )}
+      </div>
 
       {/* Full-width Minimalist Hairline Telemetry Strip (Outside the timer touch zone) */}
       <div
@@ -218,10 +245,10 @@ export function BottomSheet({
           </button>
         </div>
 
-        {/* Compact History List (2 rows collapsed, 5 rows expanded) */}
+        {/* Compact History List with active indicator bar when a solve is clicked */}
         {solves.length > 0 && (
           <div
-            className={`mt-1.5 no-scrollbar overflow-y-auto divide-y divide-white/[0.04] font-mono text-[11px] tabular-nums ${
+            className={`mt-1.5 no-scrollbar overflow-y-auto divide-y divide-white/[0.04] font-mono text-[11px] tabular-nums transition-[max-height] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] ${
               expanded ? 'max-h-36' : 'max-h-14'
             }`}
           >
@@ -233,21 +260,32 @@ export function BottomSheet({
                 <button
                   key={s.id}
                   type="button"
+                  data-testid={`solve-row-${solves.length - idx}`}
+                  data-selected={isSelected ? 'true' : 'false'}
                   onClick={() =>
                     setSelectedSolveId(isSelected ? null : s.id)
                   }
-                  className={`tap-row w-full grid grid-cols-12 items-center h-7 px-1.5 rounded-[4px] ${
+                  className={`tap-row relative w-full grid grid-cols-12 items-center h-7 px-2 rounded-[5px] transition-all duration-180 ease-[cubic-bezier(0.22,1,0.36,1)] ${
                     isSelected
-                      ? 'bg-white/[0.07] text-[#ededed]'
+                      ? 'bg-white/[0.09] text-[#ededed] translate-x-0.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]'
                       : 'hover:bg-white/[0.04] text-[#ededed]'
                   }`}
                 >
-                  <span className="col-span-2 text-left text-[#686870]">
+                  {/* Animated left accent pill when solve row is clicked */}
+                  <span
+                    style={{ backgroundColor: accentColor }}
+                    className={`absolute left-0.5 top-1.5 bottom-1.5 w-[2px] rounded-full transition-transform duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                      isSelected ? 'scale-y-100 opacity-100' : 'scale-y-0 opacity-0'
+                    }`}
+                  />
+                  <span className="col-span-2 text-left text-[#686870] pl-1">
                     #{solves.length - idx}
                   </span>
                   <span
                     style={isPb ? { color: accentColor } : undefined}
-                    className="col-span-5 text-right font-medium"
+                    className={`col-span-5 text-right font-medium transition-transform duration-150 ${
+                      isSelected ? 'scale-[1.04]' : 'scale-100'
+                    }`}
                   >
                     {formatTimeMs(s.timeMs, s.penalty)}
                   </span>

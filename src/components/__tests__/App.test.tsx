@@ -229,6 +229,14 @@ describe('CubeTimer portrait UI (pt-BR)', () => {
       fireEvent.pointerDown(scrambleText);
       fireEvent.pointerUp(scrambleText);
       expect(screen.getByTestId('timer-display')).toHaveTextContent('1.25');
+
+      // 5. Clicking on the completed solve row highlights it and opens the animated solve inspector drawer
+      const inspectorDrawer = screen.getByTestId('solve-inspector-drawer');
+      expect(inspectorDrawer).toHaveAttribute('data-open', 'false');
+      const solveRow = screen.getByTestId('solve-row-1');
+      fireEvent.click(solveRow);
+      expect(solveRow).toHaveAttribute('data-selected', 'true');
+      expect(inspectorDrawer).toHaveAttribute('data-open', 'true');
     } finally {
       vi.useRealTimers();
     }
