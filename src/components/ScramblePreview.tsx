@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { RotateCcw } from 'lucide-react';
 import { CubeEvent } from '../core/scramble';
 
 interface ScramblePreviewProps {
@@ -17,7 +18,6 @@ const PUZZLE_ID_MAP: Record<CubeEvent, string> = {
 export function ScramblePreview({
   event,
   scramble,
-  accentColor = '#38bdf8',
 }: ScramblePreviewProps) {
   const [mode, setMode] = useState<'3d' | '2d'>('3d');
   const [rotation, setRotation] = useState<{ yaw: number; pitch: number }>({
@@ -38,7 +38,6 @@ export function ScramblePreview({
     typeof navigator !== 'undefined' &&
     /jsdom/i.test(navigator.userAgent || '');
 
-  // Load cubing/twisty Web Component and synchronize attributes like tagdatimer.me
   useEffect(() => {
     if (isJsdom) return;
     let cancelled = false;
@@ -57,14 +56,14 @@ export function ScramblePreview({
         el.setAttribute('tempo-scale', '0');
         el.setAttribute('alg', '');
         el.setAttribute('experimental-setup-alg', scramble);
-        el.style.width = '114px';
-        el.style.height = '114px';
+        el.style.width = '112px';
+        el.style.height = '112px';
         el.style.background = 'transparent';
         holderRef.current.appendChild(el);
         playerRef.current = el;
       })
       .catch(() => {
-        // Ignore in headless/non-WebGL environments
+        // Ignore in non-WebGL environments
       });
 
     return () => {
@@ -72,7 +71,6 @@ export function ScramblePreview({
     };
   }, [isJsdom, resetCounter]);
 
-  // Keep attributes synced when scramble, event, or 3D/2D mode changes
   useEffect(() => {
     const el = playerRef.current;
     if (!el) return;
@@ -123,7 +121,6 @@ export function ScramblePreview({
       data-event={event}
       className="flex flex-col items-end gap-1.5 pointer-events-auto"
     >
-      {/* Tagda Timer <twisty-player> Container (3D with floating hint-facelets, without mini top-right back-view) */}
       <div
         data-testid={mode === '3d' ? 'cube-preview-3d' : 'cube-preview-2d'}
         data-rotation={`${rotation.yaw},${rotation.pitch}`}
@@ -132,11 +129,11 @@ export function ScramblePreview({
         onPointerUp={handlePointerUp}
         onPointerCancel={handlePointerUp}
         title="Arraste para girar o cubo em 3D"
-        className="relative w-[114px] h-[114px] flex items-center justify-center cursor-grab active:cursor-grabbing select-none"
+        className="relative w-[112px] h-[112px] flex items-center justify-center cursor-grab active:cursor-grabbing select-none"
       >
         <div
           ref={holderRef}
-          className="w-[114px] h-[114px] flex items-center justify-center"
+          className="w-[112px] h-[112px] flex items-center justify-center"
         />
         {mode === '3d' && (
           <span data-unseen="true" className="sr-only">
@@ -145,36 +142,31 @@ export function ScramblePreview({
         )}
       </div>
 
-      {/* Tagda-style [ 3D | 2D | ↻ ] Pill Bar */}
-      <div className="inline-flex items-center gap-1 p-0.5 rounded-full bg-white/[0.05] border border-white/[0.08]">
+      {/* Quiet Graphite Segmented Control (8px outer radius -> 5px inner radius, no glow) */}
+      <div className="inline-flex items-center gap-1 p-0.5 rounded-[8px] bg-[#19191b] border border-white/[0.08]">
         <button
           type="button"
           data-testid="preview-mode-switch"
           onClick={() => setMode((m) => (m === '3d' ? '2d' : '3d'))}
           aria-label="Alternar visualização 3D e 2D"
-          className="relative grid grid-cols-2 w-[74px] py-0.5 rounded-full text-[10px] font-mono font-bold overflow-hidden active:scale-95 transition-transform duration-200"
+          className="relative grid grid-cols-2 w-16 h-6 rounded-[6px] text-xs font-mono font-medium overflow-hidden"
         >
           <span
             style={{
               transform: mode === '3d' ? 'translateX(0%)' : 'translateX(100%)',
-              backgroundColor: `${accentColor}2b`,
-              borderColor: `${accentColor}55`,
-              boxShadow: `0 0 12px ${accentColor}33`,
             }}
-            className="pointer-events-none absolute inset-y-0 left-0 w-1/2 rounded-full border transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]"
+            className="pointer-events-none absolute inset-y-0 left-0 w-1/2 rounded-[5px] bg-[#232325] shadow-[inset_0_1px_0_rgba(255,255,255,0.08)] transition-transform duration-150 ease-[cubic-bezier(0.22,1,0.36,1)]"
           />
           <span
-            style={mode === '3d' ? { color: accentColor } : undefined}
-            className={`relative z-10 text-center transition-colors duration-200 ${
-              mode === '3d' ? '' : 'text-zinc-500 hover:text-zinc-300'
+            className={`relative z-10 flex items-center justify-center transition-colors duration-150 ${
+              mode === '3d' ? 'text-[#ededed]' : 'text-[#85858b]'
             }`}
           >
             3D
           </span>
           <span
-            style={mode === '2d' ? { color: accentColor } : undefined}
-            className={`relative z-10 text-center transition-colors duration-200 ${
-              mode === '2d' ? '' : 'text-zinc-500 hover:text-zinc-300'
+            className={`relative z-10 flex items-center justify-center transition-colors duration-150 ${
+              mode === '2d' ? 'text-[#ededed]' : 'text-[#85858b]'
             }`}
           >
             2D
@@ -186,9 +178,9 @@ export function ScramblePreview({
           onClick={handleResetOrbit}
           title="Resetar ângulo 3D"
           aria-label="Resetar ângulo 3D"
-          className="px-2 py-0.5 rounded-full text-[11px] text-zinc-400 hover:text-white hover:bg-white/[0.08] active:scale-90 transition"
+          className="h-6 w-6 rounded-[5px] inline-flex items-center justify-center text-[#85858b] hover:text-[#ededed] hover:bg-[#232325] transition-colors duration-150"
         >
-          ↻
+          <RotateCcw size={13} strokeWidth={1.5} />
         </button>
       </div>
     </div>
