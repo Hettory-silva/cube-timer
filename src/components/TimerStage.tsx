@@ -76,7 +76,6 @@ export function TimerStage({
     setTimeout(() => setCopiedScramble(false), 1400);
   };
 
-  // Semantic colors toned to sit inside the graphite ramp (positive #4cc38a, negative #e5484d)
   const getTimerColor = (): string => {
     if (phase === 'holding') return '#e5484d';
     if (phase === 'ready') return '#4cc38a';
@@ -135,76 +134,68 @@ export function TimerStage({
       onPointerDown={handleStagePointerDown}
       onPointerUp={handleStagePointerUp}
       onPointerCancel={onPointerCancel}
-      className="flex-1 min-h-0 flex flex-col justify-between px-4 py-1.5 relative cursor-pointer select-none touch-none"
+      className="flex-1 min-h-0 flex flex-col justify-between px-5 pt-3 pb-2 relative cursor-pointer select-none touch-none"
     >
-      {/* Scramble Card: 14px outer radius, 12px padding -> recessed notation well (8px radius) */}
-      <div className="relative z-10">
-        <div className="surface-card rounded-[14px] p-3 space-y-2">
-          {phase !== 'running' && !inInspectionFlow && (
-            <div className="flex items-center justify-between text-xs text-[#7e7e85]">
-              <div className="flex items-center gap-2">
-                <span
-                  style={{ backgroundColor: accentColor }}
-                  className="w-1.5 h-1.5 rounded-full opacity-90"
-                />
-                <span className="font-mono tabular-nums text-[#a1a1a6]">
-                  Embaralhamento {scrambleIndex + 1}/{scrambleTotal}
-                </span>
-              </div>
+      {/* Borderless Minimalist Scramble Header (No bulky outer box) */}
+      <div className="relative z-10 space-y-2">
+        {phase !== 'running' && !inInspectionFlow && (
+          <div className="flex items-center justify-between text-[11px] text-[#686870]">
+            <span className="font-mono tabular-nums">
+              #{scrambleIndex + 1}/{scrambleTotal}
+            </span>
 
-              <div className="flex items-center gap-1">
-                <button
-                  type="button"
-                  onClick={onPrevScramble}
-                  disabled={!canPrevScramble}
-                  aria-label="Scramble anterior"
-                  className="h-6 w-6 rounded-[6px] inline-flex items-center justify-center text-[#a1a1a6] hover:text-[#ededed] hover:bg-[#222225] disabled:opacity-30 disabled:pointer-events-none transition-colors duration-150"
-                >
-                  <ChevronLeft size={15} strokeWidth={1.5} />
-                </button>
-                <button
-                  type="button"
-                  onClick={handleCopyScramble}
-                  aria-label="Copiar scramble"
-                  title="Copiar embaralhamento"
-                  className="h-6 px-2 rounded-[6px] inline-flex items-center gap-1.5 text-xs text-[#a1a1a6] hover:text-[#ededed] hover:bg-[#222225] transition-colors duration-150"
-                >
-                  {copiedScramble ? (
-                    <Check size={13} strokeWidth={1.5} className="text-[#4cc38a]" />
-                  ) : (
-                    <Copy size={13} strokeWidth={1.5} />
-                  )}
-                  <span>{copiedScramble ? 'Copiado' : 'Copiar'}</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={onNextScramble}
-                  aria-label="Próximo scramble"
-                  className="h-6 w-6 rounded-[6px] inline-flex items-center justify-center text-[#a1a1a6] hover:text-[#ededed] hover:bg-[#222225] transition-colors duration-150"
-                >
-                  <ChevronRight size={15} strokeWidth={1.5} />
-                </button>
-              </div>
+            <div className="flex items-center gap-1">
+              <button
+                type="button"
+                onClick={onPrevScramble}
+                disabled={!canPrevScramble}
+                aria-label="Scramble anterior"
+                className="h-6 w-6 rounded-[4px] inline-flex items-center justify-center text-[#686870] hover:text-[#ededed] hover:bg-white/[0.05] disabled:opacity-25 disabled:pointer-events-none transition-colors duration-150"
+              >
+                <ChevronLeft size={14} strokeWidth={1.5} />
+              </button>
+              <button
+                type="button"
+                onClick={handleCopyScramble}
+                aria-label="Copiar scramble"
+                title="Copiar embaralhamento"
+                className="h-6 px-1.5 rounded-[4px] inline-flex items-center gap-1 text-[11px] text-[#686870] hover:text-[#ededed] hover:bg-white/[0.05] transition-colors duration-150"
+              >
+                {copiedScramble ? (
+                  <Check size={12} strokeWidth={1.5} className="text-[#4cc38a]" />
+                ) : (
+                  <Copy size={12} strokeWidth={1.5} />
+                )}
+                <span>{copiedScramble ? 'Copiado' : 'Copiar'}</span>
+              </button>
+              <button
+                type="button"
+                onClick={onNextScramble}
+                aria-label="Próximo scramble"
+                className="h-6 w-6 rounded-[4px] inline-flex items-center justify-center text-[#686870] hover:text-[#ededed] hover:bg-white/[0.05] transition-colors duration-150"
+              >
+                <ChevronRight size={14} strokeWidth={1.5} />
+              </button>
             </div>
-          )}
-
-          {/* Recessed Monospace Notation Well */}
-          <div
-            data-testid="scramble-text"
-            className="surface-well rounded-[8px] px-3 py-2.5 text-center font-mono text-[15px] font-medium text-[#ededed] leading-relaxed tracking-normal select-text"
-          >
-            {scrambleTokens.map((token, idx) => (
-              <React.Fragment key={`${scrambleIndex}-${idx}`}>
-                {idx > 0 && ' '}
-                <span className="inline-block mx-[2px]">{token}</span>
-              </React.Fragment>
-            ))}
           </div>
+        )}
+
+        {/* Distinctive Space Mono Notation directly on the dark canvas */}
+        <div
+          data-testid="scramble-text"
+          className="text-center font-mono text-[14px] text-[#ededed]/90 leading-[1.65] tracking-[0.02em] select-text px-2"
+        >
+          {scrambleTokens.map((token, idx) => (
+            <React.Fragment key={`${scrambleIndex}-${idx}`}>
+              {idx > 0 && ' '}
+              <span className="inline-block mx-[2px]">{token}</span>
+            </React.Fragment>
+          ))}
         </div>
 
         {/* 15s Inspection Progress Bar */}
         {inInspectionFlow && (
-          <div className="w-full max-w-[200px] mx-auto h-1 bg-[#222225] rounded-[4px] overflow-hidden mt-3">
+          <div className="w-full max-w-[160px] mx-auto h-[2px] bg-white/[0.08] rounded-full overflow-hidden mt-2">
             <div
               className="h-full transition-[width,background-color] duration-150"
               style={{
@@ -216,16 +207,15 @@ export function TimerStage({
         )}
       </div>
 
-      {/* Central Touch Timer Stage (Balanced proportion in mobile portrait frame) */}
+      {/* Central Touch Timer Stage — Architectural Space Grotesk Display Typography */}
       <div
         data-testid="timer-touch-zone"
-        className="relative z-10 flex-1 flex flex-col items-center justify-center cursor-pointer select-none touch-none py-4"
+        className="relative z-10 flex-1 flex flex-col items-center justify-center cursor-pointer select-none touch-none"
       >
-        {/* Status / Personal Record Badge */}
         {showCelebration ? (
           <div
             data-testid="pb-celebration"
-            className="mb-3 inline-flex items-center gap-2 px-2.5 py-1 rounded-[6px] bg-[#222225] border border-white/[0.1] text-xs font-medium text-[#ededed] shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]"
+            className="mb-2 inline-flex items-center gap-1.5 text-xs font-medium text-[#ededed]"
           >
             <span
               style={{ backgroundColor: accentColor }}
@@ -238,7 +228,7 @@ export function TimerStage({
             </span>
           </div>
         ) : inInspectionFlow ? (
-          <span className="mb-2 text-xs font-mono text-[#a1a1a6]">
+          <span className="mb-2 text-xs font-mono text-[#9e9ea6]">
             {inspectionWarning === '8s'
               ? 'Inspeção · 8s'
               : inspectionWarning === '12s'
@@ -254,16 +244,16 @@ export function TimerStage({
           style={{ color: activeColor }}
           className={
             phase === 'running'
-              ? 'text-3xl sm:text-4xl font-mono font-medium tracking-tight text-[#a1a1a6] transition-colors duration-150'
-              : 'text-[76px] sm:text-[84px] leading-none font-mono font-medium tabular-nums tracking-[-0.04em] transition-colors duration-150'
+              ? 'text-3xl font-display font-medium tracking-[-0.03em] text-[#9e9ea6] transition-colors duration-150'
+              : 'text-[88px] sm:text-[96px] leading-none font-display font-medium tabular-nums tracking-[-0.055em] transition-colors duration-150'
           }
         >
           {getMainDisplayText()}
         </div>
 
-        {/* 300ms Hold-to-Arm Indicator */}
+        {/* Minimalist 2px Hold-to-Arm Line */}
         {(phase === 'holding' || phase === 'ready') && (
-          <div className="w-32 h-1 rounded-[4px] bg-[#222225] overflow-hidden mt-3">
+          <div className="w-24 h-[2px] rounded-full bg-white/[0.08] overflow-hidden mt-3">
             <div
               style={{
                 backgroundColor: phase === 'ready' ? '#4cc38a' : '#e5484d',
@@ -275,15 +265,15 @@ export function TimerStage({
           </div>
         )}
 
-        {/* Signature Hardware Keycap Prompt */}
+        {/* Quiet Minimal Prompt */}
         {phase !== 'running' && (
-          <p className="mt-3 text-xs text-[#7e7e85] flex items-center gap-1.5">
+          <p className="mt-3 text-[11px] text-[#686870] flex items-center gap-1.5">
             {inInspectionFlow ? (
-              <span>Segure na tela para armar e solte para iniciar</span>
+              <span>Segure para armar · solte para iniciar</span>
             ) : (
               <>
-                <span>Toque na tela ou</span>
-                <kbd className="keycap px-2 py-0.5 font-mono text-xs text-[#ededed]">
+                <span>Toque ou</span>
+                <kbd className="keycap px-1.5 py-0.5 font-mono text-[10px] text-[#9e9ea6]">
                   Espaço
                 </kbd>
                 <span>
@@ -303,7 +293,7 @@ export function TimerStage({
             <button
               type="button"
               onClick={onCancelInspection}
-              className="h-7 px-3 rounded-[6px] bg-[#222225] border border-white/[0.08] text-xs text-[#a1a1a6] hover:text-[#ededed] transition-colors duration-150"
+              className="h-6 px-2.5 rounded-[5px] bg-white/[0.06] text-[11px] text-[#9e9ea6] hover:text-[#ededed] transition-colors duration-150"
             >
               Cancelar
             </button>

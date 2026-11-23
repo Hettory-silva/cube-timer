@@ -56,12 +56,6 @@ export function TopBar({
 
   const dropdownRef = useRef<HTMLDivElement | null>(null);
 
-  const activeEventIndex = Math.max(0, EVENT_ORDER.indexOf(selectedEvent));
-  const newSessionEventIndex = Math.max(
-    0,
-    EVENT_ORDER.indexOf(newSessionEvent)
-  );
-
   useEffect(() => {
     const handleOutsideClick = (e: MouseEvent) => {
       if (
@@ -99,10 +93,10 @@ export function TopBar({
   };
 
   return (
-    <header className="relative z-30 px-4 pt-3 pb-2">
-      {/* Quiet Graphite Navigation Row (h-8 / 32px controls, 8px radius, 4px grid) */}
-      <div className="flex items-center justify-between gap-1.5">
-        <div className="flex items-center gap-1.5 min-w-0 flex-1">
+    <header className="relative z-30 px-5 pt-3 pb-2 border-b border-white/[0.06]">
+      {/* Minimalist Typographic Top Row */}
+      <div className="flex items-center justify-between gap-2">
+        <div className="flex items-center gap-3 min-w-0 flex-1">
           <select
             aria-label="Modalidade do cubo"
             value={selectedEvent}
@@ -116,17 +110,11 @@ export function TopBar({
             ))}
           </select>
 
-          {/* Segmented Control: 10px outer radius, 4px padding -> 6px inner radius */}
+          {/* Minimalist Event Switcher: Clean inline tabs with accent underline */}
           <div
             title="Cubo da sessão"
-            className="relative grid grid-cols-4 w-[132px] h-8 p-1 rounded-[10px] bg-[#18181a] border border-white/[0.08] shrink-0"
+            className="flex items-center gap-0.5 shrink-0"
           >
-            <div
-              style={{
-                transform: `translateX(${activeEventIndex * 100}%)`,
-              }}
-              className="pointer-events-none absolute top-1 bottom-1 left-1 w-[calc((100%-8px)/4)] rounded-[6px] bg-[#222225] shadow-[inset_0_1px_0_rgba(255,255,255,0.1)] transition-transform duration-150 ease-[cubic-bezier(0.22,1,0.36,1)]"
-            />
             {EVENT_ORDER.map((ev) => {
               const active = selectedEvent === ev;
               return (
@@ -134,10 +122,10 @@ export function TopBar({
                   key={ev}
                   type="button"
                   onClick={() => onSelectEvent(ev)}
-                  className={`relative z-10 rounded-[6px] text-xs font-medium transition-colors duration-150 ${
+                  className={`relative h-7 px-2 rounded-[5px] text-xs font-medium transition-colors duration-150 ${
                     active
-                      ? 'text-[#ededed]'
-                      : 'text-[#7e7e85] hover:text-[#a1a1a6]'
+                      ? 'text-[#ededed] bg-white/[0.06]'
+                      : 'text-[#686870] hover:text-[#9e9ea6]'
                   }`}
                 >
                   {SHORT_EVENT_NAMES[ev]}
@@ -146,8 +134,10 @@ export function TopBar({
             })}
           </div>
 
-          {/* Session Dropdown Control (8px radius, 32px tall) */}
-          <div className="relative min-w-0 flex-1 max-w-[124px]" ref={dropdownRef}>
+          <span className="text-white/[0.12] text-xs select-none">/</span>
+
+          {/* Minimalist Session Trigger */}
+          <div className="relative min-w-0" ref={dropdownRef}>
             <select
               aria-label="Sessão ativa"
               value={activeSession.id}
@@ -165,29 +155,29 @@ export function TopBar({
               type="button"
               data-testid="session-dropdown-trigger"
               onClick={() => setSessionDropdownOpen((o) => !o)}
-              className="w-full inline-flex items-center justify-between gap-1 h-8 px-2.5 rounded-[8px] bg-[#18181a] hover:bg-[#222225] border border-white/[0.08] text-xs font-medium text-[#ededed] active:scale-[0.98] transition-[background-color,transform] duration-150 min-w-0"
+              className="inline-flex items-center gap-1 h-7 px-2 rounded-[5px] hover:bg-white/[0.05] text-xs font-medium text-[#9e9ea6] hover:text-[#ededed] transition-colors duration-150 max-w-[120px]"
             >
               <span className="truncate">{activeSession.name}</span>
               <ChevronDown
-                size={13}
+                size={12}
                 strokeWidth={1.5}
-                className={`text-[#7e7e85] shrink-0 transition-transform duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                className={`text-[#686870] shrink-0 transition-transform duration-150 ${
                   sessionDropdownOpen ? 'rotate-180' : 'rotate-0'
                 }`}
               />
             </button>
 
-            {/* Dropdown Menu: 14px outer radius, 6px padding -> 8px inner row radius */}
+            {/* Dropdown Menu */}
             <div
               data-testid="session-dropdown-menu"
               data-open={sessionDropdownOpen ? 'true' : 'false'}
-              className={`absolute left-0 top-full mt-2 w-56 p-1.5 rounded-[14px] bg-[#19191b] border border-white/[0.08] shadow-[0_12px_24px_rgba(0,0,0,0.5)] origin-top-left transition-[transform,opacity] duration-180 ease-[cubic-bezier(0.22,1,0.36,1)] z-50 ${
+              className={`absolute left-0 top-full mt-1.5 w-52 p-1 rounded-[10px] bg-[#141417] border border-white/[0.08] shadow-[0_12px_28px_rgba(0,0,0,0.65)] origin-top-left transition-[transform,opacity] duration-150 z-50 ${
                 sessionDropdownOpen
                   ? 'opacity-100 scale-100 translate-y-0 pointer-events-auto'
-                  : 'opacity-0 scale-[0.97] -translate-y-1.5 pointer-events-none'
+                  : 'opacity-0 scale-[0.97] -translate-y-1 pointer-events-none'
               }`}
             >
-              <div className="max-h-48 overflow-y-auto space-y-0.5">
+              <div className="max-h-44 overflow-y-auto space-y-0.5">
                 {sessions.map((s) => {
                   const isCurrent = s.id === activeSession.id;
                   return (
@@ -199,29 +189,29 @@ export function TopBar({
                         onSelectSession(s.id);
                         setSessionDropdownOpen(false);
                       }}
-                      className={`w-full flex items-center justify-between h-8 px-2.5 rounded-[8px] text-left text-xs transition-colors duration-150 ${
+                      className={`w-full flex items-center justify-between h-7 px-2.5 rounded-[6px] text-left text-xs transition-colors duration-150 ${
                         isCurrent
-                          ? 'bg-[#232325] text-[#ededed] font-medium shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]'
-                          : 'text-[#a1a1a6] hover:bg-[#232325]/60 hover:text-[#ededed]'
+                          ? 'bg-white/[0.07] text-[#ededed] font-medium'
+                          : 'text-[#9e9ea6] hover:bg-white/[0.04] hover:text-[#ededed]'
                       }`}
                     >
                       <span className="truncate">{s.name}</span>
-                      <span className="flex items-center gap-1.5 shrink-0 font-mono text-xs text-[#85858b] tabular-nums">
+                      <span className="flex items-center gap-1 shrink-0 font-mono text-[11px] text-[#686870] tabular-nums">
                         <span>{SHORT_EVENT_NAMES[s.event]}</span>
-                        <span>· {s.solves.length}</span>
+                        <span>·{s.solves.length}</span>
                       </span>
                     </button>
                   );
                 })}
               </div>
-              <div className="mt-1 pt-1 border-t border-white/[0.08]">
+              <div className="mt-1 pt-1 border-t border-white/[0.06]">
                 <button
                   type="button"
                   aria-label="Nova sessão"
                   onClick={handleOpenCreateSession}
-                  className="w-full flex items-center gap-2 h-8 px-2.5 rounded-[8px] text-left text-xs text-[#a1a1a6] hover:text-[#ededed] hover:bg-[#232325]/60 transition-colors duration-150"
+                  className="w-full flex items-center gap-1.5 h-7 px-2.5 rounded-[6px] text-left text-xs text-[#9e9ea6] hover:text-[#ededed] hover:bg-white/[0.04] transition-colors duration-150"
                 >
-                  <Plus size={14} strokeWidth={1.5} className="text-[#85858b]" />
+                  <Plus size={13} strokeWidth={1.5} className="text-[#686870]" />
                   <span>Nova sessão</span>
                 </button>
               </div>
@@ -229,7 +219,7 @@ export function TopBar({
           </div>
         </div>
 
-        {/* Right Controls: Tactile Keycap 15s, Appearance, Zen */}
+        {/* Minimalist Right Controls */}
         <div className="flex items-center gap-1 shrink-0">
           <button
             type="button"
@@ -240,10 +230,10 @@ export function TopBar({
                 inspectionEnabled: !settings.inspectionEnabled,
               })
             }
-            className={`h-8 px-2 rounded-[8px] border text-xs font-mono font-medium transition-colors duration-150 active:scale-[0.98] ${
+            className={`h-7 px-2 rounded-[5px] text-xs font-mono transition-colors duration-150 ${
               settings.inspectionEnabled
-                ? 'bg-[#222225] border-white/[0.14] text-[#ededed] shadow-[inset_0_1px_0_rgba(255,255,255,0.1)]'
-                : 'bg-[#18181a] border-white/[0.08] text-[#7e7e85] hover:text-[#a1a1a6]'
+                ? 'bg-white/[0.07] text-[#ededed]'
+                : 'text-[#686870] hover:text-[#9e9ea6]'
             }`}
           >
             15s
@@ -254,42 +244,42 @@ export function TopBar({
             onClick={() => setShowAppearance((v) => !v)}
             aria-label="Aparência"
             title="Superfície e cor de destaque"
-            className={`h-8 w-8 rounded-[8px] border flex items-center justify-center transition-colors duration-150 active:scale-[0.98] ${
+            className={`h-7 w-7 rounded-[5px] flex items-center justify-center transition-colors duration-150 ${
               showAppearance
-                ? 'bg-[#222225] border-white/[0.14] text-[#ededed]'
-                : 'bg-[#18181a] border-white/[0.08] text-[#7e7e85] hover:text-[#ededed]'
+                ? 'bg-white/[0.07] text-[#ededed]'
+                : 'text-[#686870] hover:text-[#ededed]'
             }`}
           >
-            <SlidersHorizontal size={14} strokeWidth={1.5} />
+            <SlidersHorizontal size={13} strokeWidth={1.5} />
           </button>
 
           <button
             type="button"
             onClick={() => onUpdateSettings({ zenMode: !settings.zenMode })}
             aria-label={settings.zenMode ? 'Sair do Modo Zen' : 'Modo Zen'}
-            className={`inline-flex items-center gap-1 h-8 px-2 rounded-[8px] border text-xs font-medium transition-colors duration-150 active:scale-[0.98] ${
+            className={`inline-flex items-center gap-1 h-7 px-2 rounded-[5px] text-xs font-medium transition-colors duration-150 ${
               settings.zenMode
-                ? 'bg-[#222225] border-white/[0.14] text-[#ededed]'
-                : 'bg-[#18181a] border-white/[0.08] text-[#a1a1a6] hover:text-[#ededed]'
+                ? 'bg-white/[0.07] text-[#ededed]'
+                : 'text-[#686870] hover:text-[#ededed]'
             }`}
           >
             {settings.zenMode ? (
-              <EyeOff size={13} strokeWidth={1.5} className="text-[#7e7e85]" />
+              <EyeOff size={13} strokeWidth={1.5} />
             ) : (
-              <Eye size={13} strokeWidth={1.5} className="text-[#7e7e85]" />
+              <Eye size={13} strokeWidth={1.5} />
             )}
             <span>{settings.zenMode ? 'Sair' : 'Zen'}</span>
           </button>
         </div>
       </div>
 
-      {/* Create Session Panel (14px outer radius, 12px padding -> 8px inner controls) */}
+      {/* Create Session Popover */}
       {creatingSession && (
         <form
           data-testid="create-session-drawer"
           data-open="true"
           onSubmit={handleCreateSubmit}
-          className="mt-2 p-3 rounded-[14px] bg-[#19191b] border border-white/[0.08] space-y-2.5"
+          className="mt-2 p-2.5 rounded-[10px] bg-[#141417] border border-white/[0.08] space-y-2"
         >
           <div className="flex items-center gap-2">
             <input
@@ -297,34 +287,28 @@ export function TopBar({
               value={newSessionName}
               onChange={(e) => setNewSessionName(e.target.value)}
               placeholder="Nome da sessão"
-              className="flex-1 h-8 bg-[#232325] border border-white/[0.08] rounded-[8px] px-3 text-xs text-[#ededed] placeholder:text-[#85858b] focus:outline-none focus:border-white/[0.2]"
+              className="flex-1 h-7 bg-[#0e0e10] border border-white/[0.08] rounded-[6px] px-2.5 text-xs text-[#ededed] placeholder:text-[#686870] focus:outline-none focus:border-white/[0.2]"
             />
             <button
               type="submit"
-              className="h-8 px-3.5 rounded-[8px] bg-[#ededed] text-xs font-medium text-[#141415] active:scale-[0.98] transition-transform duration-150"
+              className="h-7 px-3 rounded-[6px] bg-[#ededed] text-xs font-medium text-[#0e0e10]"
             >
               Criar
             </button>
           </div>
 
           <div className="flex items-center justify-between text-xs">
-            <span className="text-[#a1a1a6]">Cubo da sessão</span>
-            <div className="relative grid grid-cols-4 w-[160px] h-7 p-0.5 rounded-[8px] bg-[#141415] border border-white/[0.08]">
-              <div
-                style={{
-                  transform: `translateX(${newSessionEventIndex * 100}%)`,
-                }}
-                className="pointer-events-none absolute top-0.5 bottom-0.5 left-0.5 w-[calc((100%-4px)/4)] rounded-[6px] bg-[#232325] transition-transform duration-150 ease-[cubic-bezier(0.22,1,0.36,1)]"
-              />
+            <span className="text-[#9e9ea6]">Cubo da sessão</span>
+            <div className="flex items-center gap-1">
               {EVENT_ORDER.map((ev) => (
                 <button
                   key={ev}
                   type="button"
                   onClick={() => setNewSessionEvent(ev)}
-                  className={`relative z-10 text-xs font-medium transition-colors ${
+                  className={`h-6 px-2 rounded-[4px] text-xs font-medium transition-colors ${
                     newSessionEvent === ev
-                      ? 'text-[#ededed]'
-                      : 'text-[#85858b]'
+                      ? 'bg-white/[0.08] text-[#ededed]'
+                      : 'text-[#686870]'
                   }`}
                 >
                   {SHORT_EVENT_NAMES[ev]}
@@ -335,46 +319,43 @@ export function TopBar({
         </form>
       )}
 
-      {/* Appearance Panel (Neutral Ramps + Single Accent Choice) */}
+      {/* Appearance Popover */}
       <div
         data-testid="theme-drawer"
         data-open={showAppearance ? 'true' : 'false'}
         className={
           showAppearance
-            ? 'mt-2 p-3 rounded-[14px] bg-[#19191b] border border-white/[0.08] space-y-3 text-xs'
+            ? 'mt-2 p-2.5 rounded-[10px] bg-[#141417] border border-white/[0.08] space-y-2.5 text-xs'
             : 'hidden'
         }
       >
-        <div>
-          <div className="text-xs text-[#a1a1a6] mb-2">Superfície</div>
-          <div className="grid grid-cols-3 gap-1.5">
-            {(Object.keys(THEME_PRESETS) as ThemeId[]).map((tId) => {
-              const preset = THEME_PRESETS[tId];
-              const isSelected = settings.themeId === tId;
-              return (
-                <button
-                  key={tId}
-                  type="button"
-                  onClick={() => handleSelectTheme(tId)}
-                  className={`flex items-center gap-2 h-8 px-2.5 rounded-[8px] border text-xs font-medium transition-colors duration-150 ${
-                    isSelected
-                      ? 'border-white/[0.18] bg-[#232325] text-[#ededed]'
-                      : 'border-white/[0.08] bg-[#141415] text-[#a1a1a6] hover:text-[#ededed]'
-                  }`}
-                >
-                  <span
-                    style={{ backgroundColor: preset.bg }}
-                    className="w-3 h-3 rounded-[4px] border border-white/20 shrink-0"
-                  />
-                  <span className="truncate">{preset.name}</span>
-                </button>
-              );
-            })}
-          </div>
+        <div className="grid grid-cols-3 gap-1.5">
+          {(Object.keys(THEME_PRESETS) as ThemeId[]).map((tId) => {
+            const preset = THEME_PRESETS[tId];
+            const isSelected = settings.themeId === tId;
+            return (
+              <button
+                key={tId}
+                type="button"
+                onClick={() => handleSelectTheme(tId)}
+                className={`flex items-center gap-1.5 h-7 px-2 rounded-[6px] border text-xs transition-colors duration-150 ${
+                  isSelected
+                    ? 'border-white/[0.18] bg-white/[0.06] text-[#ededed]'
+                    : 'border-white/[0.06] bg-transparent text-[#9e9ea6] hover:text-[#ededed]'
+                }`}
+              >
+                <span
+                  style={{ backgroundColor: preset.bg }}
+                  className="w-2.5 h-2.5 rounded-full border border-white/20 shrink-0"
+                />
+                <span className="truncate">{preset.name}</span>
+              </button>
+            );
+          })}
         </div>
 
-        <div className="flex items-center justify-between pt-2.5 border-t border-white/[0.08]">
-          <span className="text-xs text-[#a1a1a6]">Cor de destaque</span>
+        <div className="flex items-center justify-between pt-2 border-t border-white/[0.06]">
+          <span className="text-xs text-[#9e9ea6]">Destaque</span>
           <div className="flex items-center gap-2">
             {ACCENT_PALETTE.map((item) => (
               <button
@@ -384,9 +365,9 @@ export function TopBar({
                 aria-label={`Cor ${item.label}`}
                 onClick={() => onUpdateSettings({ accentColor: item.color })}
                 style={{ backgroundColor: item.color }}
-                className={`w-4 h-4 rounded-[4px] transition-transform duration-150 ${
+                className={`w-3.5 h-3.5 rounded-full transition-transform duration-150 ${
                   settings.accentColor === item.color
-                    ? 'scale-110 ring-1 ring-[#ededed] ring-offset-2 ring-offset-[#19191b]'
+                    ? 'scale-110 ring-1 ring-[#ededed] ring-offset-2 ring-offset-[#141417]'
                     : 'opacity-70 hover:opacity-100'
                 }`}
               />
