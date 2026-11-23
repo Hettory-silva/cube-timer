@@ -194,28 +194,35 @@ describe('CubeTimer portrait UI (pt-BR)', () => {
     expect(screen.getByText('Mo3')).toBeInTheDocument();
   });
 
-  it('triggers timer touch interactions across the screen from scramble down to best times stats card', () => {
+  it('triggers timer touch interactions from the scramble down to the 3D cube row, without triggering on the stats strip below', () => {
     vi.useFakeTimers();
     try {
       render(<App />);
 
       const scrambleText = screen.getByTestId('scramble-text');
+      const touchZone = screen.getByTestId('timer-touch-zone');
       const bestStatLabel = screen.getByText('Melhor');
 
-      // 1. Tapping on the scramble area starts 15s inspection
-      fireEvent.pointerDown(scrambleText);
+      // 1. Tapping on the stats strip below the 3D cube does NOT start inspection
+      fireEvent.pointerDown(bestStatLabel);
+      fireEvent.pointerUp(bestStatLabel);
+      expect(screen.getByTestId('timer-display')).toHaveTextContent('0.00');
+
+      // 2. Tapping on the scramble area spawns a tactile pulse ring and starts 15s inspection
+      fireEvent.pointerDown(scrambleText, { clientX: 180, clientY: 90 });
+      expect(screen.getAllByTestId('touch-pulse-ring').length).toBeGreaterThan(0);
       fireEvent.pointerUp(scrambleText);
       expect(screen.getByTestId('timer-display')).toHaveTextContent('15');
 
-      // 2. Holding on the "Melhor" (best times) stats card arms the timer and releasing starts solving
-      fireEvent.pointerDown(bestStatLabel);
+      // 3. Holding in the timer stage (above the stats strip) arms the timer and releasing starts solving
+      fireEvent.pointerDown(touchZone);
       act(() => {
         vi.advanceTimersByTime(350);
       });
-      fireEvent.pointerUp(bestStatLabel);
+      fireEvent.pointerUp(touchZone);
       expect(screen.getByTestId('timer-display')).toHaveTextContent(/resolvendo/i);
 
-      // 3. Tapping on the scramble area while running stops the timer
+      // 4. Tapping on the scramble area while running stops the timer
       act(() => {
         vi.advanceTimersByTime(1250);
       });

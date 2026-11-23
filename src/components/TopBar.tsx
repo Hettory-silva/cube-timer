@@ -122,9 +122,9 @@ export function TopBar({
                   key={ev}
                   type="button"
                   onClick={() => onSelectEvent(ev)}
-                  className={`relative h-7 px-2 rounded-[5px] text-xs font-medium transition-colors duration-150 ${
+                  className={`tap-press relative h-7 px-2 rounded-[5px] text-xs font-medium ${
                     active
-                      ? 'text-[#ededed] bg-white/[0.06]'
+                      ? 'text-[#ededed] bg-white/[0.08]'
                       : 'text-[#686870] hover:text-[#9e9ea6]'
                   }`}
                 >
@@ -155,7 +155,7 @@ export function TopBar({
               type="button"
               data-testid="session-dropdown-trigger"
               onClick={() => setSessionDropdownOpen((o) => !o)}
-              className="inline-flex items-center gap-1 h-7 px-2 rounded-[5px] hover:bg-white/[0.05] text-xs font-medium text-[#9e9ea6] hover:text-[#ededed] transition-colors duration-150 max-w-[120px]"
+              className="tap-press inline-flex items-center gap-1 h-7 px-2 rounded-[5px] hover:bg-white/[0.05] text-xs font-medium text-[#9e9ea6] hover:text-[#ededed] max-w-[120px]"
             >
               <span className="truncate">{activeSession.name}</span>
               <ChevronDown
@@ -189,7 +189,7 @@ export function TopBar({
                         onSelectSession(s.id);
                         setSessionDropdownOpen(false);
                       }}
-                      className={`w-full flex items-center justify-between h-7 px-2.5 rounded-[6px] text-left text-xs transition-colors duration-150 ${
+                      className={`tap-row w-full flex items-center justify-between h-7 px-2.5 rounded-[6px] text-left text-xs ${
                         isCurrent
                           ? 'bg-white/[0.07] text-[#ededed] font-medium'
                           : 'text-[#9e9ea6] hover:bg-white/[0.04] hover:text-[#ededed]'
@@ -209,7 +209,7 @@ export function TopBar({
                   type="button"
                   aria-label="Nova sessão"
                   onClick={handleOpenCreateSession}
-                  className="w-full flex items-center gap-1.5 h-7 px-2.5 rounded-[6px] text-left text-xs text-[#9e9ea6] hover:text-[#ededed] hover:bg-white/[0.04] transition-colors duration-150"
+                  className="tap-row w-full flex items-center gap-1.5 h-7 px-2.5 rounded-[6px] text-left text-xs text-[#9e9ea6] hover:text-[#ededed] hover:bg-white/[0.04]"
                 >
                   <Plus size={13} strokeWidth={1.5} className="text-[#686870]" />
                   <span>Nova sessão</span>
@@ -230,7 +230,7 @@ export function TopBar({
                 inspectionEnabled: !settings.inspectionEnabled,
               })
             }
-            className={`h-7 px-2 rounded-[5px] text-xs font-mono transition-colors duration-150 ${
+            className={`tap-press h-7 px-2 rounded-[5px] text-xs font-mono ${
               settings.inspectionEnabled
                 ? 'bg-white/[0.07] text-[#ededed]'
                 : 'text-[#686870] hover:text-[#9e9ea6]'
@@ -244,7 +244,7 @@ export function TopBar({
             onClick={() => setShowAppearance((v) => !v)}
             aria-label="Aparência"
             title="Superfície e cor de destaque"
-            className={`h-7 w-7 rounded-[5px] flex items-center justify-center transition-colors duration-150 ${
+            className={`tap-press h-7 w-7 rounded-[5px] flex items-center justify-center ${
               showAppearance
                 ? 'bg-white/[0.07] text-[#ededed]'
                 : 'text-[#686870] hover:text-[#ededed]'
@@ -257,7 +257,7 @@ export function TopBar({
             type="button"
             onClick={() => onUpdateSettings({ zenMode: !settings.zenMode })}
             aria-label={settings.zenMode ? 'Sair do Modo Zen' : 'Modo Zen'}
-            className={`inline-flex items-center gap-1 h-7 px-2 rounded-[5px] text-xs font-medium transition-colors duration-150 ${
+            className={`tap-press inline-flex items-center gap-1 h-7 px-2 rounded-[5px] text-xs font-medium ${
               settings.zenMode
                 ? 'bg-white/[0.07] text-[#ededed]'
                 : 'text-[#686870] hover:text-[#ededed]'

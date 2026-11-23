@@ -3,11 +3,18 @@ import { ChevronLeft, ChevronRight, Copy, Check } from 'lucide-react';
 import { CubeEvent } from '../core/scramble';
 import { formatTimeMs, Penalty, SessionStats } from '../core/stats';
 import { InspectionWarning, TimerPhase } from '../hooks/useTimer';
+import { ScramblePreview } from './ScramblePreview';
 
 export interface RecordCelebration {
   isSinglePb: boolean;
   isAo5Pb: boolean;
   timeText: string;
+}
+
+interface TouchBurst {
+  id: number;
+  x: number;
+  y: number;
 }
 
 interface TimerStageProps {
@@ -37,6 +44,7 @@ interface TimerStageProps {
 }
 
 export function TimerStage({
+  event,
   scramble,
   scrambleIndex,
   scrambleTotal,
@@ -50,6 +58,7 @@ export function TimerStage({
   celebration,
   accentColor,
   inspectionEnabled,
+  zenMode,
   onPrevScramble,
   onNextScramble,
   onPointerDown,
@@ -58,6 +67,8 @@ export function TimerStage({
   onCancelInspection,
 }: TimerStageProps) {
   const [copiedScramble, setCopiedScramble] = useState(false);
+  const [isPressed, setIsPressed] = useState(false);
+  const [bursts, setBursts] = useState<TouchBurst[]>([]);
   const inInspectionFlow = phase === 'inspection' || isInspecting;
 
   const scrambleTokens = useMemo(
@@ -119,24 +130,74 @@ export function TimerStage({
     );
   };
 
-  const handleStagePointerDown = (e: React.PointerEvent) => {
+  const handleStagePointerDown = (e: React.PointerEvent<HTMLElement>) => {
     if (shouldIgnorePointer(e.target)) return;
+    setIsPressed(true);
+
+    // Spawn tactile ring pulse at the exact touch coordinate
+    if (typeof e.currentTarget.getBoundingClientRect === 'function') {
+      const rect = e.currentTarget.getBoundingClientRect();
+      const x =
+        e.clientX && rect.width
+          ? e.clientX - rect.left
+          : rect.width / 2 || 180;
+      const y =
+        e.clientY && rect.height
+          ? e.clientY - rect.top
+          : rect.height / 2 || 240;
+      const id = Date.now() + Math.random();
+      setBursts((prev) => [...prev.slice(-3), { id, x, y }]);
+      setTimeout(() => {
+        setBursts((prev) => prev.filter((b) => b.id !== id));
+      }, 480);
+    }
+
     onPointerDown();
   };
 
-  const handleStagePointerUp = (e: React.PointerEvent) => {
+  const handleStagePointerUp = (e: React.PointerEvent<HTMLElement>) => {
+    setIsPressed(false);
     if (shouldIgnorePointer(e.target)) return;
     onPointerUp();
   };
+
+  const handleStagePointerCancel = () => {
+    setIsPressed(false);
+    onPointerCancel();
+  };
+
+  const isDigitsCompressed =
+    isPressed || phase === 'holding' || phase === 'ready';
 
   return (
     <main
       onPointerDown={handleStagePointerDown}
       onPointerUp={handleStagePointerUp}
-      onPointerCancel={onPointerCancel}
-      className="flex-1 min-h-0 flex flex-col justify-between px-5 pt-3 pb-2 relative cursor-pointer select-none touch-none"
+      onPointerCancel={handleStagePointerCancel}
+      className="flex-1 min-h-0 flex flex-col justify-between px-5 pt-3 pb-2 relative cursor-pointer select-none touch-none overflow-hidden"
     >
-      {/* Borderless Minimalist Scramble Header (No bulky outer box) */}
+      {/* Tactile Touch Pulse Rings */}
+      <div className="pointer-events-none absolute inset-0 overflow-hidden z-0">
+        {bursts.map((b) => (
+          <span
+            key={b.id}
+            data-testid="touch-pulse-ring"
+            style={{
+              left: `${b.x}px`,
+              top: `${b.y}px`,
+              borderColor:
+                phase === 'ready'
+                  ? '#4cc38a'
+                  : phase === 'holding'
+                  ? '#e5484d'
+                  : accentColor,
+            }}
+            className="animate-touch-ring absolute w-14 h-14 rounded-full border"
+          />
+        ))}
+      </div>
+
+      {/* Borderless Minimalist Scramble Header */}
       <div className="relative z-10 space-y-2">
         {phase !== 'running' && !inInspectionFlow && (
           <div className="flex items-center justify-between text-[11px] text-[#686870]">
@@ -150,7 +211,7 @@ export function TimerStage({
                 onClick={onPrevScramble}
                 disabled={!canPrevScramble}
                 aria-label="Scramble anterior"
-                className="h-6 w-6 rounded-[4px] inline-flex items-center justify-center text-[#686870] hover:text-[#ededed] hover:bg-white/[0.05] disabled:opacity-25 disabled:pointer-events-none transition-colors duration-150"
+                className="tap-press h-6 w-6 rounded-[4px] inline-flex items-center justify-center text-[#686870] hover:text-[#ededed] hover:bg-white/[0.05] disabled:opacity-25 disabled:pointer-events-none"
               >
                 <ChevronLeft size={14} strokeWidth={1.5} />
               </button>
@@ -159,7 +220,7 @@ export function TimerStage({
                 onClick={handleCopyScramble}
                 aria-label="Copiar scramble"
                 title="Copiar embaralhamento"
-                className="h-6 px-1.5 rounded-[4px] inline-flex items-center gap-1 text-[11px] text-[#686870] hover:text-[#ededed] hover:bg-white/[0.05] transition-colors duration-150"
+                className="tap-press h-6 px-1.5 rounded-[4px] inline-flex items-center gap-1 text-[11px] text-[#686870] hover:text-[#ededed] hover:bg-white/[0.05]"
               >
                 {copiedScramble ? (
                   <Check size={12} strokeWidth={1.5} className="text-[#4cc38a]" />
@@ -172,7 +233,7 @@ export function TimerStage({
                 type="button"
                 onClick={onNextScramble}
                 aria-label="Próximo scramble"
-                className="h-6 w-6 rounded-[4px] inline-flex items-center justify-center text-[#686870] hover:text-[#ededed] hover:bg-white/[0.05] transition-colors duration-150"
+                className="tap-press h-6 w-6 rounded-[4px] inline-flex items-center justify-center text-[#686870] hover:text-[#ededed] hover:bg-white/[0.05]"
               >
                 <ChevronRight size={14} strokeWidth={1.5} />
               </button>
@@ -183,7 +244,9 @@ export function TimerStage({
         {/* Distinctive Space Mono Notation directly on the dark canvas */}
         <div
           data-testid="scramble-text"
-          className="text-center font-mono text-[14px] text-[#ededed]/90 leading-[1.65] tracking-[0.02em] select-text px-2"
+          className={`text-center font-mono text-[14px] text-[#ededed]/90 leading-[1.65] tracking-[0.02em] select-text px-2 transition-transform duration-150 ${
+            isPressed ? 'scale-[0.985] opacity-80' : 'scale-100 opacity-100'
+          }`}
         >
           {scrambleTokens.map((token, idx) => (
             <React.Fragment key={`${scrambleIndex}-${idx}`}>
@@ -242,11 +305,13 @@ export function TimerStage({
         <div
           data-testid="timer-display"
           style={{ color: activeColor }}
-          className={
+          className={`${
             phase === 'running'
-              ? 'text-3xl font-display font-medium tracking-[-0.03em] text-[#9e9ea6] transition-colors duration-150'
-              : 'text-[88px] sm:text-[96px] leading-none font-display font-medium tabular-nums tracking-[-0.055em] transition-colors duration-150'
-          }
+              ? 'text-3xl font-display font-medium tracking-[-0.03em] text-[#9e9ea6]'
+              : 'text-[88px] sm:text-[96px] leading-none font-display font-medium tabular-nums tracking-[-0.055em]'
+          } transition-[transform,color] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+            isDigitsCompressed ? 'scale-[0.94]' : 'scale-100'
+          }`}
         >
           {getMainDisplayText()}
         </div>
@@ -273,7 +338,11 @@ export function TimerStage({
             ) : (
               <>
                 <span>Toque ou</span>
-                <kbd className="keycap px-1.5 py-0.5 font-mono text-[10px] text-[#9e9ea6]">
+                <kbd
+                  className={`keycap px-1.5 py-0.5 font-mono text-[10px] text-[#9e9ea6] transition-transform duration-150 ${
+                    isPressed ? 'scale-90 bg-white/[0.12] text-[#ededed]' : ''
+                  }`}
+                >
                   Espaço
                 </kbd>
                 <span>
@@ -293,13 +362,24 @@ export function TimerStage({
             <button
               type="button"
               onClick={onCancelInspection}
-              className="h-6 px-2.5 rounded-[5px] bg-white/[0.06] text-[11px] text-[#9e9ea6] hover:text-[#ededed] transition-colors duration-150"
+              className="tap-press h-6 px-2.5 rounded-[5px] bg-white/[0.06] text-[11px] text-[#9e9ea6] hover:text-[#ededed]"
             >
               Cancelar
             </button>
           </div>
         )}
       </div>
+
+      {/* 3D Cube Preview positioned ABOVE the bottom stats strip */}
+      {!zenMode && (
+        <div className="relative z-10 flex items-end justify-end pb-1">
+          <ScramblePreview
+            event={event}
+            scramble={scramble}
+            accentColor={accentColor}
+          />
+        </div>
+      )}
     </main>
   );
 }

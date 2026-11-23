@@ -56,8 +56,8 @@ export function ScramblePreview({
         el.setAttribute('tempo-scale', '0');
         el.setAttribute('alg', '');
         el.setAttribute('experimental-setup-alg', scramble);
-        el.style.width = '76px';
-        el.style.height = '76px';
+        el.style.width = '92px';
+        el.style.height = '92px';
         el.style.background = 'transparent';
         holderRef.current.appendChild(el);
         playerRef.current = el;
@@ -133,11 +133,11 @@ export function ScramblePreview({
         onPointerUp={handlePointerUp}
         onPointerCancel={handlePointerUp}
         title="Arraste para girar o cubo em 3D"
-        className="relative w-[76px] h-[72px] flex items-center justify-center cursor-grab active:cursor-grabbing select-none"
+        className="relative w-[92px] h-[88px] flex items-center justify-center cursor-grab active:cursor-grabbing select-none"
       >
         <div
           ref={holderRef}
-          className="w-[76px] h-[76px] flex items-center justify-center"
+          className="w-[92px] h-[92px] flex items-center justify-center"
         />
         {mode === '3d' && (
           <span data-unseen="true" className="sr-only">
@@ -153,7 +153,7 @@ export function ScramblePreview({
           data-testid="preview-mode-switch"
           onClick={() => setMode((m) => (m === '3d' ? '2d' : '3d'))}
           aria-label="Alternar visualização 3D e 2D"
-          className="px-1.5 py-0.5 rounded-[4px] hover:bg-white/[0.06] hover:text-[#ededed] transition-colors duration-150"
+          className="tap-press px-1.5 py-0.5 rounded-[4px] hover:bg-white/[0.06] hover:text-[#ededed]"
         >
           {mode === '3d' ? '3D' : '2D'}
         </button>
@@ -163,7 +163,7 @@ export function ScramblePreview({
           onClick={handleResetOrbit}
           title="Resetar ângulo 3D"
           aria-label="Resetar ângulo 3D"
-          className="p-0.5 rounded-[4px] hover:bg-white/[0.06] hover:text-[#ededed] transition-colors duration-150"
+          className="tap-press p-0.5 rounded-[4px] hover:bg-white/[0.06] hover:text-[#ededed]"
         >
           <RotateCcw size={10} strokeWidth={1.5} />
         </button>

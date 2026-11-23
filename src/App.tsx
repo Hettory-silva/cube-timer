@@ -232,8 +232,6 @@ export default function App() {
 
       {!state.settings.zenMode && (
         <BottomSheet
-          event={state.selectedEvent}
-          scramble={scramble}
           solves={activeSession.solves}
           stats={stats}
           expanded={state.settings.sheetExpanded}
@@ -244,9 +242,6 @@ export default function App() {
           onTogglePenalty={togglePenalty}
           onDeleteSolve={deleteSolve}
           onLoadScramble={handleLoadScramble}
-          onPointerDown={timer.handlePointerDown}
-          onPointerUp={timer.handlePointerUp}
-          onPointerCancel={timer.handlePointerCancel}
         />
       )}
     </div>

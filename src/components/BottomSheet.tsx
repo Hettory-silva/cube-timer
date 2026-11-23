@@ -1,6 +1,5 @@
 import React, { useState } from 'react';
 import { ChevronDown, ChevronUp, RotateCcw, Trash2, X } from 'lucide-react';
-import { CubeEvent } from '../core/scramble';
 import {
   calculateAoN,
   formatTimeMs,
@@ -8,11 +7,8 @@ import {
   SessionStats,
   SolveRecord,
 } from '../core/stats';
-import { ScramblePreview } from './ScramblePreview';
 
 interface BottomSheetProps {
-  event: CubeEvent;
-  scramble: string;
   solves: SolveRecord[];
   stats: SessionStats;
   expanded: boolean;
@@ -21,9 +17,6 @@ interface BottomSheetProps {
   onTogglePenalty: (solveId: string, penalty: Exclude<Penalty, null>) => void;
   onDeleteSolve: (solveId: string) => void;
   onLoadScramble?: (scramble: string) => void;
-  onPointerDown?: () => void;
-  onPointerUp?: () => void;
-  onPointerCancel?: () => void;
 }
 
 function formatRollingAo5(solves: SolveRecord[], startIndex: number): string {
@@ -34,8 +27,6 @@ function formatRollingAo5(solves: SolveRecord[], startIndex: number): string {
 }
 
 export function BottomSheet({
-  event,
-  scramble,
   solves,
   stats,
   expanded,
@@ -44,9 +35,6 @@ export function BottomSheet({
   onTogglePenalty,
   onDeleteSolve,
   onLoadScramble,
-  onPointerDown,
-  onPointerUp,
-  onPointerCancel,
 }: BottomSheetProps) {
   const [selectedSolveId, setSelectedSolveId] = useState<string | null>(null);
   const latestSolve = solves[0] ?? null;
@@ -131,58 +119,47 @@ export function BottomSheet({
         </div>
       )}
 
-      {/* Minimalist Hairline Telemetry Strip + Floating 76px 3D Cube (Zero bulky card boxes) */}
-      <div className="flex items-center justify-between gap-4 py-2.5 hairline-t hairline-b">
-        <div
-          data-testid="solve-trend-chart"
-          onPointerDown={onPointerDown}
-          onPointerUp={onPointerUp}
-          onPointerCancel={onPointerCancel}
-          className="flex-1 grid grid-cols-5 gap-2 cursor-pointer select-none touch-none py-1"
-        >
-          <div>
-            <div className="text-[11px] text-[#686870]">Atual</div>
-            <div className="mt-0.5 text-[15px] font-display font-medium tabular-nums text-[#ededed]">
-              {stats.current}
-            </div>
-          </div>
-          <div>
-            <div className="text-[11px] text-[#686870]">Melhor</div>
-            <div
-              style={{ color: accentColor }}
-              className="mt-0.5 text-[15px] font-display font-medium tabular-nums"
-            >
-              {stats.best}
-            </div>
-          </div>
-          <div>
-            <div className="text-[11px] text-[#686870]">Ao5</div>
-            <div className="mt-0.5 text-[15px] font-display font-medium tabular-nums text-[#ededed]">
-              {stats.ao5}
-            </div>
-          </div>
-          <div>
-            <div className="text-[11px] text-[#686870]">Ao12</div>
-            <div className="mt-0.5 text-[15px] font-display font-medium tabular-nums text-[#ededed]">
-              {stats.ao12}
-            </div>
-          </div>
-          <div>
-            <div className="text-[11px] text-[#686870]">Mo3</div>
-            <div className="mt-0.5 text-[15px] font-display font-medium tabular-nums text-[#9e9ea6]">
-              {stats.mo3}
-            </div>
+      {/* Full-width Minimalist Hairline Telemetry Strip (Outside the timer touch zone) */}
+      <div
+        data-testid="solve-trend-chart"
+        className="grid grid-cols-5 gap-3 py-2.5 hairline-t hairline-b select-none"
+      >
+        <div>
+          <div className="text-[11px] text-[#686870]">Atual</div>
+          <div className="mt-0.5 text-[15px] font-display font-medium tabular-nums text-[#ededed]">
+            {stats.current}
           </div>
         </div>
-
-        <ScramblePreview
-          event={event}
-          scramble={scramble}
-          accentColor={accentColor}
-        />
+        <div>
+          <div className="text-[11px] text-[#686870]">Melhor</div>
+          <div
+            style={{ color: accentColor }}
+            className="mt-0.5 text-[15px] font-display font-medium tabular-nums"
+          >
+            {stats.best}
+          </div>
+        </div>
+        <div>
+          <div className="text-[11px] text-[#686870]">Ao5</div>
+          <div className="mt-0.5 text-[15px] font-display font-medium tabular-nums text-[#ededed]">
+            {stats.ao5}
+          </div>
+        </div>
+        <div>
+          <div className="text-[11px] text-[#686870]">Ao12</div>
+          <div className="mt-0.5 text-[15px] font-display font-medium tabular-nums text-[#ededed]">
+            {stats.ao12}
+          </div>
+        </div>
+        <div>
+          <div className="text-[11px] text-[#686870]">Mo3</div>
+          <div className="mt-0.5 text-[15px] font-display font-medium tabular-nums text-[#9e9ea6]">
+            {stats.mo3}
+          </div>
+        </div>
       </div>
 
-      {/* Ultra-slim Footer Bar & Collapsible History Ledger (No bulky card container) */}
+      {/* Ultra-slim Footer Bar & Collapsible History Ledger */}
       <div className="pt-2">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-1">
@@ -192,7 +169,7 @@ export function BottomSheet({
               onClick={() =>
                 latestSolve && onTogglePenalty(latestSolve.id, '+2')
               }
-              className={`h-6 px-2 rounded-[4px] text-[11px] font-mono transition-colors duration-150 ${
+              className={`tap-press h-6 px-2 rounded-[4px] text-[11px] font-mono ${
                 latestSolve?.penalty === '+2'
                   ? 'bg-[#fbbf24]/15 text-[#fbbf24]'
                   : 'text-[#686870] hover:text-[#ededed] hover:bg-white/[0.05] disabled:opacity-25'
@@ -206,7 +183,7 @@ export function BottomSheet({
               onClick={() =>
                 latestSolve && onTogglePenalty(latestSolve.id, 'DNF')
               }
-              className={`h-6 px-2 rounded-[4px] text-[11px] font-mono transition-colors duration-150 ${
+              className={`tap-press h-6 px-2 rounded-[4px] text-[11px] font-mono ${
                 latestSolve?.penalty === 'DNF'
                   ? 'bg-[#e5484d]/15 text-[#e5484d]'
                   : 'text-[#686870] hover:text-[#ededed] hover:bg-white/[0.05] disabled:opacity-25'
@@ -218,7 +195,7 @@ export function BottomSheet({
               type="button"
               disabled={!latestSolve}
               onClick={() => latestSolve && onDeleteSolve(latestSolve.id)}
-              className="h-6 px-2 rounded-[4px] inline-flex items-center gap-1 text-[11px] text-[#686870] hover:text-[#e5484d] hover:bg-white/[0.05] disabled:opacity-25 transition-colors duration-150"
+              className="tap-press h-6 px-2 rounded-[4px] inline-flex items-center gap-1 text-[11px] text-[#686870] hover:text-[#e5484d] hover:bg-white/[0.05] disabled:opacity-25"
             >
               <Trash2 size={11} strokeWidth={1.5} />
               <span>Apagar</span>
@@ -228,7 +205,7 @@ export function BottomSheet({
           <button
             type="button"
             onClick={onToggleExpand}
-            className="h-6 px-2 rounded-[4px] inline-flex items-center gap-1 text-[11px] font-mono text-[#9e9ea6] hover:text-[#ededed] hover:bg-white/[0.05] transition-colors duration-150"
+            className="tap-press h-6 px-2 rounded-[4px] inline-flex items-center gap-1 text-[11px] font-mono text-[#9e9ea6] hover:text-[#ededed] hover:bg-white/[0.05]"
           >
             <span>
               {stats.count} {stats.count === 1 ? 'tempo' : 'tempos'}
@@ -259,7 +236,7 @@ export function BottomSheet({
                   onClick={() =>
                     setSelectedSolveId(isSelected ? null : s.id)
                   }
-                  className={`w-full grid grid-cols-12 items-center h-7 px-1.5 rounded-[4px] transition-colors duration-150 ${
+                  className={`tap-row w-full grid grid-cols-12 items-center h-7 px-1.5 rounded-[4px] ${
                     isSelected
                       ? 'bg-white/[0.07] text-[#ededed]'
                       : 'hover:bg-white/[0.04] text-[#ededed]'
