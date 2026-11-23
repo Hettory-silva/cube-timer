@@ -1,8 +1,8 @@
-import React, { useState } from 'react';
-import { ChevronDown, ChevronUp, RotateCcw, Trash2, X } from 'lucide-react';
+import React, { useMemo, useState } from 'react';
 import {
   calculateAoN,
   formatTimeMs,
+  getEffectiveTimeMs,
   Penalty,
   SessionStats,
   SolveRecord,
@@ -41,16 +41,53 @@ export function BottomSheet({
   const inspectedSolve =
     solves.find((s) => s.id === selectedSolveId) ?? null;
 
+  const sparkline = useMemo(() => {
+    const chronological = [...solves]
+      .slice(0, 20)
+      .reverse()
+      .map((s) => ({
+        id: s.id,
+        ms: getEffectiveTimeMs(s),
+      }))
+      .filter((d) => Number.isFinite(d.ms));
+
+    if (chronological.length < 2) return null;
+
+    const minMs = Math.min(...chronological.map((d) => d.ms));
+    const maxMs = Math.max(...chronological.map((d) => d.ms));
+    const span = Math.max(100, maxMs - minMs);
+
+    const w = 140;
+    const h = 22;
+    const padX = 4;
+    const padY = 3;
+
+    const points = chronological.map((d, idx) => {
+      const x =
+        padX + (idx / (chronological.length - 1)) * (w - 2 * padX);
+      const norm = (d.ms - minMs) / span;
+      const y = padY + norm * (h - 2 * padY);
+      return { x, y, isPb: d.id === stats.bestId };
+    });
+
+    const polyline = points
+      .map((p) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`)
+      .join(' ');
+    const pbPoint = points.find((p) => p.isPb) || points[0];
+
+    return { polyline, pbPoint, w, h };
+  }, [solves, stats.bestId]);
+
   return (
     <section
       data-testid="bottom-sheet"
-      className="relative z-20 px-5 pb-3 pt-1"
+      className="relative z-20 px-4 pb-3 pt-1"
     >
-      {/* Animated Selected Solve Inspector Drawer (Smooth spring expand + pop-in keyed by solve ID) */}
+      {/* Animated Selected Solve Inspector Popover */}
       <div
         data-testid="solve-inspector-drawer"
         data-open={inspectedSolve ? 'true' : 'false'}
-        className={`grid transition-[grid-template-rows,opacity,margin] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+        className={`grid transition-all duration-250 ease-[cubic-bezier(0.22,1,0.36,1)] ${
           inspectedSolve
             ? 'grid-rows-[1fr] opacity-100 mb-2'
             : 'grid-rows-[0fr] opacity-0 mb-0 pointer-events-none'
@@ -60,14 +97,12 @@ export function BottomSheet({
           {inspectedSolve && (
             <div
               key={inspectedSolve.id}
-              style={{
-                borderLeftColor: accentColor,
-              }}
-              className="animate-pop-card p-2.5 rounded-[8px] bg-[#141417] border border-white/[0.1] border-l-2 space-y-1.5 text-xs shadow-[0_8px_20px_rgba(0,0,0,0.45)]"
+              style={{ borderLeftColor: accentColor }}
+              className="tagda-bento-card p-2.5 rounded-2xl border-l-2 space-y-1.5 text-xs animate-popover-spring"
             >
               <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2 font-mono tabular-nums">
-                  <span className="text-[#686870]">
+                <div className="flex items-center gap-2 font-mono">
+                  <span className="text-white/45">
                     #{solves.length - solves.indexOf(inspectedSolve)}
                   </span>
                   <span
@@ -75,9 +110,9 @@ export function BottomSheet({
                       color:
                         inspectedSolve.id === stats.bestId
                           ? accentColor
-                          : '#ededed',
+                          : '#ffffff',
                     }}
-                    className="font-display font-medium text-sm"
+                    className="font-bold text-sm"
                   >
                     {formatTimeMs(
                       inspectedSolve.timeMs,
@@ -89,10 +124,10 @@ export function BottomSheet({
                   <button
                     type="button"
                     onClick={() => onTogglePenalty(inspectedSolve.id, '+2')}
-                    className={`tap-press h-6 px-2 rounded-[4px] ${
+                    className={`tap-press px-2 py-0.5 rounded-md ${
                       inspectedSolve.penalty === '+2'
-                        ? 'bg-[#fbbf24]/20 text-[#fbbf24]'
-                        : 'bg-white/[0.05] text-[#9e9ea6] hover:text-[#ededed]'
+                        ? 'bg-amber-400/20 text-amber-200'
+                        : 'bg-white/[0.06] text-white/60 hover:text-white'
                     }`}
                   >
                     +2
@@ -100,10 +135,10 @@ export function BottomSheet({
                   <button
                     type="button"
                     onClick={() => onTogglePenalty(inspectedSolve.id, 'DNF')}
-                    className={`tap-press h-6 px-2 rounded-[4px] ${
+                    className={`tap-press px-2 py-0.5 rounded-md ${
                       inspectedSolve.penalty === 'DNF'
-                        ? 'bg-[#e5484d]/20 text-[#e5484d]'
-                        : 'bg-white/[0.05] text-[#9e9ea6] hover:text-[#ededed]'
+                        ? 'bg-red-400/20 text-red-200'
+                        : 'bg-white/[0.06] text-white/60 hover:text-white'
                     }`}
                   >
                     DNF
@@ -112,10 +147,9 @@ export function BottomSheet({
                     <button
                       type="button"
                       onClick={() => onLoadScramble(inspectedSolve.scramble)}
-                      className="tap-press h-6 px-2 rounded-[4px] bg-white/[0.05] text-[#9e9ea6] hover:text-[#ededed] font-sans inline-flex items-center gap-1"
+                      className="tap-press px-2 py-0.5 rounded-md bg-white/[0.06] text-white/80 hover:text-white font-sans"
                     >
-                      <RotateCcw size={11} strokeWidth={1.5} />
-                      <span>Repetir</span>
+                      Repetir
                     </button>
                   )}
                   <button
@@ -124,21 +158,20 @@ export function BottomSheet({
                       onDeleteSolve(inspectedSolve.id);
                       setSelectedSolveId(null);
                     }}
-                    className="tap-press h-6 px-2 rounded-[4px] bg-white/[0.05] text-[#e5484d] font-sans"
+                    className="tap-press px-2 py-0.5 rounded-md bg-white/[0.06] text-red-300"
                   >
                     Apagar
                   </button>
                   <button
                     type="button"
                     onClick={() => setSelectedSolveId(null)}
-                    aria-label="Fechar detalhes do tempo"
-                    className="tap-press h-6 w-6 rounded-[4px] inline-flex items-center justify-center text-[#686870] hover:text-[#ededed]"
+                    className="tap-press px-1.5 text-white/45 hover:text-white"
                   >
-                    <X size={13} strokeWidth={1.5} />
+                    ✕
                   </button>
                 </div>
               </div>
-              <p className="font-mono text-[11px] text-[#9e9ea6] leading-relaxed">
+              <p className="font-mono text-[11px] text-white/55 leading-snug">
                 {inspectedSolve.scramble}
               </p>
             </div>
@@ -146,60 +179,100 @@ export function BottomSheet({
         </div>
       </div>
 
-      {/* Full-width Minimalist Hairline Telemetry Strip (Outside the timer touch zone) */}
-      <div
-        data-testid="solve-trend-chart"
-        className="grid grid-cols-5 gap-3 py-2.5 hairline-t hairline-b select-none"
-      >
-        <div>
-          <div className="text-[11px] text-[#686870]">Atual</div>
-          <div className="mt-0.5 text-[15px] font-display font-medium tabular-nums text-[#ededed]">
-            {stats.current}
-          </div>
-        </div>
-        <div>
-          <div className="text-[11px] text-[#686870]">Melhor</div>
-          <div
-            style={{ color: accentColor }}
-            className="mt-0.5 text-[15px] font-display font-medium tabular-nums"
-          >
-            {stats.best}
-          </div>
-        </div>
-        <div>
-          <div className="text-[11px] text-[#686870]">Ao5</div>
-          <div className="mt-0.5 text-[15px] font-display font-medium tabular-nums text-[#ededed]">
-            {stats.ao5}
-          </div>
-        </div>
-        <div>
-          <div className="text-[11px] text-[#686870]">Ao12</div>
-          <div className="mt-0.5 text-[15px] font-display font-medium tabular-nums text-[#ededed]">
-            {stats.ao12}
-          </div>
-        </div>
-        <div>
-          <div className="text-[11px] text-[#686870]">Mo3</div>
-          <div className="mt-0.5 text-[15px] font-display font-medium tabular-nums text-[#9e9ea6]">
-            {stats.mo3}
-          </div>
-        </div>
-      </div>
+      {/* Tagda Timer Dual Bento Dock: [ TEMPOS ] on Left, [ STATS ] on Right */}
+      <div className="grid grid-cols-12 gap-2.5">
+        {/* LEFT CARD: TEMPOS (Solves Table & Quick Penalty Footer) */}
+        <div className="col-span-6 tagda-bento-card rounded-2xl p-3 flex flex-col justify-between">
+          <div>
+            <div className="flex items-center justify-between mb-1.5">
+              <span className="text-[10px] font-mono uppercase tracking-[0.16em] text-white/55">
+                TEMPOS
+              </span>
+              <button
+                type="button"
+                onClick={onToggleExpand}
+                className="tap-press text-[10px] font-mono text-white/40 hover:text-white/80 transition"
+              >
+                {stats.count} solves {expanded ? '▾' : '▴'}
+              </button>
+            </div>
 
-      {/* Ultra-slim Footer Bar & Collapsible History Ledger */}
-      <div className="pt-2">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-1">
+            <div className="grid grid-cols-2 text-[9px] font-mono uppercase tracking-wider text-white/35 pb-1 border-b border-white/[0.06]">
+              <span>TEMPO</span>
+              <span className="text-right">AO5</span>
+            </div>
+
+            {/* Clean Borderless Solve Rows with click feedback & accent bar */}
+            <div
+              className={`no-scrollbar overflow-y-auto mt-1 space-y-0.5 font-mono text-xs tabular-nums transition-all duration-200 ${
+                expanded ? 'max-h-44' : 'max-h-[104px]'
+              }`}
+            >
+              {solves.length === 0 ? (
+                <div className="py-5 text-center font-sans text-[11px] text-white/30">
+                  Sem tempos ainda
+                </div>
+              ) : (
+                solves.map((s, idx) => {
+                  const isPb = s.id === stats.bestId;
+                  const rollingAo5 = formatRollingAo5(solves, idx);
+                  const isSelected = s.id === selectedSolveId;
+                  return (
+                    <button
+                      key={s.id}
+                      type="button"
+                      data-testid={`solve-row-${solves.length - idx}`}
+                      data-selected={isSelected ? 'true' : 'false'}
+                      onClick={() =>
+                        setSelectedSolveId(isSelected ? null : s.id)
+                      }
+                      className={`tap-row relative w-full grid grid-cols-2 items-center px-2 py-1 rounded-lg text-left transition-all duration-180 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                        isSelected
+                          ? 'bg-white/[0.14] text-white translate-x-0.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.12)]'
+                          : 'hover:bg-white/[0.06] text-white/85'
+                      }`}
+                    >
+                      <span
+                        style={{ backgroundColor: accentColor }}
+                        className={`absolute left-0.5 top-1.5 bottom-1.5 w-[2px] rounded-full transition-transform duration-200 ${
+                          isSelected ? 'scale-y-100 opacity-100' : 'scale-y-0 opacity-0'
+                        }`}
+                      />
+                      <span className="flex items-center gap-1.5 pl-1">
+                        <span className="text-[10px] text-white/30">
+                          {solves.length - idx}.
+                        </span>
+                        <span
+                          style={isPb ? { color: accentColor } : undefined}
+                          className={`font-semibold transition-transform duration-150 ${
+                            isSelected ? 'scale-105' : 'scale-100'
+                          }`}
+                        >
+                          {formatTimeMs(s.timeMs, s.penalty)}
+                        </span>
+                      </span>
+                      <span className="text-right text-[11px] text-white/45">
+                        {rollingAo5}
+                      </span>
+                    </button>
+                  );
+                })
+              )}
+            </div>
+          </div>
+
+          {/* Minimalist Footer Actions (+2, DNF, Apagar) */}
+          <div className="mt-2 pt-1.5 border-t border-white/[0.06] flex items-center justify-between text-[11px] font-mono">
             <button
               type="button"
               disabled={!latestSolve}
               onClick={() =>
                 latestSolve && onTogglePenalty(latestSolve.id, '+2')
               }
-              className={`tap-press h-6 px-2 rounded-[4px] text-[11px] font-mono ${
+              className={`tap-press px-1.5 py-0.5 rounded transition ${
                 latestSolve?.penalty === '+2'
-                  ? 'bg-[#fbbf24]/15 text-[#fbbf24]'
-                  : 'text-[#686870] hover:text-[#ededed] hover:bg-white/[0.05] disabled:opacity-25'
+                  ? 'text-amber-300 font-bold'
+                  : 'text-white/45 hover:text-white disabled:opacity-25'
               }`}
             >
               +2
@@ -210,10 +283,10 @@ export function BottomSheet({
               onClick={() =>
                 latestSolve && onTogglePenalty(latestSolve.id, 'DNF')
               }
-              className={`tap-press h-6 px-2 rounded-[4px] text-[11px] font-mono ${
+              className={`tap-press px-1.5 py-0.5 rounded transition ${
                 latestSolve?.penalty === 'DNF'
-                  ? 'bg-[#e5484d]/15 text-[#e5484d]'
-                  : 'text-[#686870] hover:text-[#ededed] hover:bg-white/[0.05] disabled:opacity-25'
+                  ? 'text-red-300 font-bold'
+                  : 'text-white/45 hover:text-white disabled:opacity-25'
               }`}
             >
               DNF
@@ -222,81 +295,115 @@ export function BottomSheet({
               type="button"
               disabled={!latestSolve}
               onClick={() => latestSolve && onDeleteSolve(latestSolve.id)}
-              className="tap-press h-6 px-2 rounded-[4px] inline-flex items-center gap-1 text-[11px] text-[#686870] hover:text-[#e5484d] hover:bg-white/[0.05] disabled:opacity-25"
+              className="tap-press px-1.5 py-0.5 rounded text-white/45 hover:text-red-300 disabled:opacity-25 transition"
             >
-              <Trash2 size={11} strokeWidth={1.5} />
-              <span>Apagar</span>
+              Apagar
             </button>
           </div>
-
-          <button
-            type="button"
-            onClick={onToggleExpand}
-            className="tap-press h-6 px-2 rounded-[4px] inline-flex items-center gap-1 text-[11px] font-mono text-[#9e9ea6] hover:text-[#ededed] hover:bg-white/[0.05]"
-          >
-            <span>
-              {stats.count} {stats.count === 1 ? 'tempo' : 'tempos'}
-            </span>
-            {expanded ? (
-              <ChevronDown size={13} strokeWidth={1.5} />
-            ) : (
-              <ChevronUp size={13} strokeWidth={1.5} />
-            )}
-          </button>
         </div>
 
-        {/* Compact History List with active indicator bar when a solve is clicked */}
-        {solves.length > 0 && (
-          <div
-            className={`mt-1.5 no-scrollbar overflow-y-auto divide-y divide-white/[0.04] font-mono text-[11px] tabular-nums transition-[max-height] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] ${
-              expanded ? 'max-h-36' : 'max-h-14'
-            }`}
-          >
-            {solves.map((s, idx) => {
-              const isPb = s.id === stats.bestId;
-              const rollingAo5 = formatRollingAo5(solves, idx);
-              const isSelected = s.id === selectedSolveId;
-              return (
-                <button
-                  key={s.id}
-                  type="button"
-                  data-testid={`solve-row-${solves.length - idx}`}
-                  data-selected={isSelected ? 'true' : 'false'}
-                  onClick={() =>
-                    setSelectedSolveId(isSelected ? null : s.id)
-                  }
-                  className={`tap-row relative w-full grid grid-cols-12 items-center h-7 px-2 rounded-[5px] transition-all duration-180 ease-[cubic-bezier(0.22,1,0.36,1)] ${
-                    isSelected
-                      ? 'bg-white/[0.09] text-[#ededed] translate-x-0.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]'
-                      : 'hover:bg-white/[0.04] text-[#ededed]'
-                  }`}
+        {/* RIGHT CARD: STATS (Tagda 2×3 Soft Tiles + Sparkline) */}
+        <div className="col-span-6 tagda-bento-card rounded-2xl p-3 flex flex-col justify-between">
+          <div>
+            <div className="flex items-center justify-between mb-1.5">
+              <span className="text-[10px] font-mono uppercase tracking-[0.16em] text-white/55">
+                STATS
+              </span>
+              <span className="text-[10px] font-mono text-white/35">
+                {stats.stdDev}
+              </span>
+            </div>
+
+            <div className="grid grid-cols-2 gap-1.5">
+              <div className="tagda-stat-tile rounded-xl px-2.5 py-1.5">
+                <div className="text-[9px] font-mono uppercase text-white/40">
+                  Ao5
+                </div>
+                <div className="text-xs font-mono font-bold tabular-nums text-white/90">
+                  {stats.ao5}
+                </div>
+              </div>
+              <div className="tagda-stat-tile rounded-xl px-2.5 py-1.5">
+                <div className="text-[9px] font-mono uppercase text-white/40">
+                  Ao12
+                </div>
+                <div className="text-xs font-mono font-bold tabular-nums text-white/90">
+                  {stats.ao12}
+                </div>
+              </div>
+              <div className="tagda-stat-tile rounded-xl px-2.5 py-1.5">
+                <div className="text-[9px] font-mono uppercase text-white/40">
+                  Mo3
+                </div>
+                <div className="text-xs font-mono font-bold tabular-nums text-white/90">
+                  {stats.mo3}
+                </div>
+              </div>
+              <div className="tagda-stat-tile rounded-xl px-2.5 py-1.5">
+                <div className="text-[9px] font-mono uppercase text-white/40">
+                  Melhor
+                </div>
+                <div
+                  style={{ color: accentColor }}
+                  className="text-xs font-mono font-bold tabular-nums"
                 >
-                  {/* Animated left accent pill when solve row is clicked */}
-                  <span
-                    style={{ backgroundColor: accentColor }}
-                    className={`absolute left-0.5 top-1.5 bottom-1.5 w-[2px] rounded-full transition-transform duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] ${
-                      isSelected ? 'scale-y-100 opacity-100' : 'scale-y-0 opacity-0'
-                    }`}
-                  />
-                  <span className="col-span-2 text-left text-[#686870] pl-1">
-                    #{solves.length - idx}
-                  </span>
-                  <span
-                    style={isPb ? { color: accentColor } : undefined}
-                    className={`col-span-5 text-right font-medium transition-transform duration-150 ${
-                      isSelected ? 'scale-[1.04]' : 'scale-100'
-                    }`}
-                  >
-                    {formatTimeMs(s.timeMs, s.penalty)}
-                  </span>
-                  <span className="col-span-5 text-right text-[#686870]">
-                    ao5 {rollingAo5}
-                  </span>
-                </button>
-              );
-            })}
+                  {stats.best}
+                </div>
+              </div>
+              <div className="tagda-stat-tile rounded-xl px-2.5 py-1.5">
+                <div className="text-[9px] font-mono uppercase text-white/40">
+                  Atual
+                </div>
+                <div className="text-xs font-mono font-bold tabular-nums text-white/90">
+                  {stats.current}
+                </div>
+              </div>
+              <div className="tagda-stat-tile rounded-xl px-2.5 py-1.5">
+                <div className="text-[9px] font-mono uppercase text-white/40">
+                  Média
+                </div>
+                <div className="text-xs font-mono font-bold tabular-nums text-white/90">
+                  {stats.mean}
+                </div>
+              </div>
+            </div>
           </div>
-        )}
+
+          {/* Subtle Bottom Sparkline inside STATS Card */}
+          <div
+            data-testid="solve-trend-chart"
+            className="mt-2 pt-1.5 border-t border-white/[0.06] flex items-center justify-center min-h-[24px]"
+          >
+            {sparkline ? (
+              <svg
+                width="100%"
+                height={sparkline.h}
+                viewBox={`0 0 ${sparkline.w} ${sparkline.h}`}
+                className="overflow-visible"
+              >
+                <polyline
+                  fill="none"
+                  stroke={accentColor}
+                  strokeWidth="1.5"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  opacity="0.85"
+                  points={sparkline.polyline}
+                />
+                <circle
+                  cx={sparkline.pbPoint.x}
+                  cy={sparkline.pbPoint.y}
+                  r="2.4"
+                  fill="#fde68a"
+                />
+              </svg>
+            ) : (
+              <span className="text-[9px] font-mono text-white/25">
+                evolução da sessão
+              </span>
+            )}
+          </div>
+        </div>
       </div>
     </section>
   );

@@ -191,7 +191,9 @@ export default function App() {
         backgroundColor: activeTheme.bg,
         color: activeTheme.textPrimary,
       }}
-      className="h-[100dvh] w-full max-w-[430px] mx-auto flex flex-col justify-between overflow-hidden select-none transition-colors duration-200 pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] sm:border-x sm:border-white/[0.07]"
+      className={`h-[100dvh] w-full max-w-md mx-auto flex flex-col justify-between overflow-hidden select-none transition-colors duration-300 pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] ${
+        activeTheme.id === 'obsidian' ? 'tagda-aurora-bg' : ''
+      }`}
     >
       <TopBar
         selectedEvent={state.selectedEvent}
