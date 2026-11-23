@@ -1,28 +1,96 @@
-# CubeTimer (React + Capacitor Android)
+# CubeTimer (React + TypeScript + Vite + Tailwind v4 + Capacitor Android)
 
-Timer de speedcubing vertical (portrait) para Android e Web, inspirado no [Tagda Timer](https://tagdatimer.me/).
+Timer de speedcubing vertical (**portrait-locked**) para **Android** e **Web**, em Português (`pt-BR`), inspirado no visual do [Tagda Timer](https://tagdatimer.me/).
 
-## Recursos
+> **APK pronto para instalação na raiz do repositório:** [`CubeTimer.apk`](./CubeTimer.apk)
 
-- **Inspeção WCA de 15s:** ativa por padrão, com barra de progresso visual, alertas de 8s, 12s, `+2` (15s–17s) e `DNF` automático (>17s).
-- **Modo Resolvendo:** oculta os dígitos durante a solve (`Resolvendo...`) e revela o tempo final ao parar, com celebração de **Novo PB** e **Novo Ao5 PB**.
-- **Cubo 3D Interativo (`cubing/twisty`):** renderização WebGL com `hint-facelets="floating"`, rotação orbital livre em 3D, alternância `3D | 2D` e reset de câmera (`↻`) para `3x3x3`, `2x2x2`, `4x4x4` e `Pyraminx`.
-- **Histórico de Scrambles:** navegação `‹ anterior`, `copiar` e `próximo ›`.
-- **Sessões por Cubo:** cada sessão é vinculada ao cubo escolhido pelo usuário, com menu dropdown animado.
-- **Telemetria Completa (Bento Dock):** cartões `TEMPOS` e `STATS` com `Ao5`, `Ao12`, `Mo3`, `Melhor`, `Atual`, `Média`, desvio padrão (`±σ`) e gráfico sparkline de evolução.
-- **Temas & Modo Zen:** 6 modos de tema (incluindo *Tagda Aurora*), seletor de cor de destaque, *Glow* e *Modo Zen*.
+---
 
-## Como rodar localmente
+## 📍 Ponto Atual do Projeto (Contexto / Handoff para outro PC ou IA)
 
+Se você clonou este repositório em outro computador ou está continuando o desenvolvimento com um assistente de IA, aqui está exatamente **onde paramos** e **todas as decisões já tomadas e implementadas**:
+
+### 1. Visual e Identidade (`Tagda Aurora`)
+- **Estilo visual oficial:** Mantemos o visual original **Tagda Aurora** (`themeId: 'obsidian'`), com fundo degradê roxo/turquesa (`tagda-aurora-bg` em `#110e24`), dígitos principais em lilás (`#c4b5fd`) com *glow* suave, fontes `Plus Jakarta Sans` + `JetBrains Mono`, caixa de `SCRAMBLE` translúcida (`tagda-scramble-box`) e dois cards Bento inferiores lado a lado (`TEMPOS` à esquerda e `STATS` à direita com gráfico *sparkline*).
+- **Ícone do App Android:** Ícone de **Cubo Mágico 3D isométrico** gerado em todas as densidades (`mipmap-mdpi` até `mipmap-xxxhdpi`, incluindo `ic_launcher.png`, `ic_launcher_round.png` e `ic_launcher_foreground.png`) e no `public/favicon.svg`.
+
+### 2. Regras da Área de Toque e Cronômetro
+- **Área de toque expandida (do `SCRAMBLE` até a linha do Cubo 3D):**
+  - O toque para iniciar a inspeção, segurar (`300ms`) para armar e tocar para parar funciona em **todo o palco principal (`<main>` em `src/components/TimerStage.tsx`)**, desde o cartão de **SCRAMBLE** até a altura do **Cubo 3D** (acima dos cards inferiores).
+  - Tocar nos cards `TEMPOS` e `STATS` na parte inferior **não** dispara o cronômetro por acidente.
+  - Botões internos (`‹ anterior`, `copiar`, `próximo ›`, `cancelar`) e a interação de girar/alternar o Cubo 3D (`data-no-timer="true"`) são ignorados quando o timer está parado, mas **enquanto o cronômetro está rodando (`Resolvendo...`)**, qualquer toque no palco para o tempo imediatamente.
+- **Inspeção WCA de 15s (`inspectionEnabled: true` por padrão):**
+  - Contagem regressiva visual (`15` → `0`), alertas visuais em `8s` e `12s`, penalidade `+2` entre `15s` e `17s`, e `DNF` automático acima de `17s`.
+  - Ao segurar o dedo durante a inspeção, a contagem regressiva permanece visível na tela até o cronômetro armar (cor rosa `#fda4af` ao segurar → verde `#6ee7b7` quando pronto após `300ms`).
+- **Dígitos ocultos durante a resolução:**
+  - Durante a fase `running`, o visor mostra **`Resolvendo...`** em vez dos milissegundos correndo, revelando o tempo final ao parar e exibindo a badge **`★ Novo PB`** ou **`★ Novo Ao5 PB`** quando há recorde.
+
+### 3. Microinterações e Efeitos de Clique
+- **Onda no ponto do toque (`touch-pulse-ring`):** Ao tocar na área do cronômetro, um anel luminoso expande exatamente na coordenada `(x, y)` do toque.
+- **Compressão tátil (`tap-press` / `tap-row`):** Todos os botões, pílulas e dígitos do cronômetro (`scale-[0.94]` ao segurar) respondem fisicamente ao clique/toque.
+- **Dropbox de sessões animado (`src/components/TopBar.tsx`):** Menu com abertura em cascata (*staggered reveal* de `25ms` por item), ponto colorido e check (`✓`) na sessão ativa, além de gavetas de *Nova sessão* e *Aparência* com transição suave de altura (`grid-rows-[0fr]` → `grid-rows-[1fr]`).
+- **Inspeção de tempo já feito (`src/components/BottomSheet.tsx`):** Ao clicar em qualquer tempo da tabela `TEMPOS`, a linha ganha uma barra lateral na cor de destaque (`scale-y-100`), desliza levemente para a direita e abre o card animado (`animate-popover-spring` / `solve-inspector-drawer`) com o embaralhamento daquele solve e ações `+2`, `DNF`, `Repetir` e `Apagar`.
+
+### 4. Persistência de Dados no Celular e Web
+- **Armazenamento duplo (`src/storage/useStore.ts`):** Todos os tempos, sessões vinculadas à modalidade do cubo (`3x3`, `2x2`, `4x4`, `pyra`) e configurações de aparência são salvos simultaneamente no `localStorage` e no armazenamento nativo do Android (`SharedPreferences`) via `@capacitor/preferences` (`STORAGE_KEY = 'cubetimer_v2_state'`).
+
+---
+
+## 🗂️ Estrutura de Arquivos Principais
+
+```text
+cube-timer/
+├── CubeTimer.apk                        # APK Android compilado (sempre mantido na raiz do git)
+├── index.html                           # Fontes Plus Jakarta Sans + JetBrains Mono
+├── capacitor.config.ts                  # Configuração Capacitor (com.cubetimer.app)
+├── android/                             # Projeto nativo Android (portrait-locked + ícone 3D)
+└── src/
+    ├── App.tsx                          # Orquestração de estado, histórico de scrambles e recordes
+    ├── index.css                        # Estilos Tagda Aurora, glassmorphism e animações táteis
+    ├── core/
+    │   ├── scramble.ts                  # Gerador WCA-style (3x3, 2x2, 4x4, Pyraminx)
+    │   └── stats.ts                     # Cálculos WCA (Ao5, Ao12, Mo3, Melhor, Média, ±σ)
+    ├── hooks/
+    │   └── useTimer.ts                  # Máquina de estados (idle, inspection, holding, ready, running, stopped)
+    ├── storage/
+    │   └── useStore.ts                  # Persistência localStorage + @capacitor/preferences
+    └── components/
+        ├── TopBar.tsx                   # Seletor de cubo, dropbox animado de sessões, 15s, Temas e Zen
+        ├── TimerStage.tsx               # Card SCRAMBLE, área de toque com onda, dígitos e Cubo 3D
+        ├── ScramblePreview.tsx          # Cubo 3D interativo (<twisty-player>) + switch [ 3D | 2D | ↻ ]
+        └── BottomSheet.tsx              # Cards Bento TEMPOS e STATS + inspetor animado de tempo clicado
+```
+
+---
+
+## 🚀 Como Rodar e Continuar em Outro PC
+
+### 1. Instalar dependências e rodar no navegador
 ```bash
 npm install
 npm run dev
 ```
 
-## Testes e Build Android (Capacitor)
-
+### 2. Rodar a suíte de testes automatizados (32 testes no Vitest)
 ```bash
 npm test
+```
+Os 32 testes cobrem geração de scrambles, cálculos WCA (`Ao5`, `Ao12`, `Mo3`, `+2`, `DNF`), persistência de sessões, máquina de estados do timer, área de toque expandida (do scramble até o cubo 3D sem disparar no card de stats), onda de toque e abertura do inspetor de tempos.
+
+### 3. Gerar uma nova versão do `CubeTimer.apk`
+Pré-requisitos para compilar o APK localmente: **JDK 17** e **Android SDK (API 34)**.
+
+```bash
+# 1. Compilar o bundle web e sincronizar com o projeto Android
 npm run build
 npx cap sync android
+
+# 2. Compilar o APK via Gradle (Windows PowerShell)
+cd android
+.\gradlew.bat assembleDebug --no-daemon
+cd ..
+
+# 3. Atualizar o CubeTimer.apk na raiz do projeto
+Copy-Item -Path "android\app\build\outputs\apk\debug\app-debug.apk" -Destination "CubeTimer.apk" -Force
 ```
+*(No Linux/macOS, use `./gradlew assembleDebug --no-daemon` e `cp android/app/build/outputs/apk/debug/app-debug.apk CubeTimer.apk`).*
