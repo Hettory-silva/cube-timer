@@ -119,6 +119,10 @@ export function ScramblePreview({
     <div
       data-testid="scramble-preview"
       data-event={event}
+      data-no-timer="true"
+      onPointerDown={(e) => e.stopPropagation()}
+      onPointerUp={(e) => e.stopPropagation()}
+      onPointerCancel={(e) => e.stopPropagation()}
       className="flex flex-col items-end gap-1.5 pointer-events-auto"
     >
       <div

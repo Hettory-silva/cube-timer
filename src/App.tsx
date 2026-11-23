@@ -242,6 +242,9 @@ export default function App() {
           onTogglePenalty={togglePenalty}
           onDeleteSolve={deleteSolve}
           onLoadScramble={handleLoadScramble}
+          onPointerDown={timer.handlePointerDown}
+          onPointerUp={timer.handlePointerUp}
+          onPointerCancel={timer.handlePointerCancel}
         />
       )}
     </div>

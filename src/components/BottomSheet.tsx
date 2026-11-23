@@ -17,6 +17,9 @@ interface BottomSheetProps {
   onTogglePenalty: (solveId: string, penalty: Exclude<Penalty, null>) => void;
   onDeleteSolve: (solveId: string) => void;
   onLoadScramble?: (scramble: string) => void;
+  onPointerDown?: () => void;
+  onPointerUp?: () => void;
+  onPointerCancel?: () => void;
 }
 
 function formatRollingAo5(solves: SolveRecord[], startIndex: number): string {
@@ -35,6 +38,9 @@ export function BottomSheet({
   onTogglePenalty,
   onDeleteSolve,
   onLoadScramble,
+  onPointerDown,
+  onPointerUp,
+  onPointerCancel,
 }: BottomSheetProps) {
   const [selectedSolveId, setSelectedSolveId] = useState<string | null>(null);
   const latestSolve = solves[0] ?? null;
@@ -122,7 +128,10 @@ export function BottomSheet({
       {/* Asymmetric Rhythm (unslop §7): 5 Compact Stat Figures in a Row ABOVE the Times Table Card */}
       <div
         data-testid="solve-trend-chart"
-        className="surface-card rounded-[14px] px-4 py-2.5 grid grid-cols-5 gap-3"
+        onPointerDown={onPointerDown}
+        onPointerUp={onPointerUp}
+        onPointerCancel={onPointerCancel}
+        className="surface-card rounded-[14px] px-4 py-2.5 grid grid-cols-5 gap-3 cursor-pointer select-none touch-none"
       >
         <div>
           <div className="text-xs text-[#85858b]">Atual</div>

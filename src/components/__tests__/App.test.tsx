@@ -193,4 +193,37 @@ describe('CubeTimer portrait UI (pt-BR)', () => {
     expect(screen.getByTestId('solve-trend-chart')).toBeInTheDocument();
     expect(screen.getByText('Mo3')).toBeInTheDocument();
   });
+
+  it('triggers timer touch interactions across the screen from scramble down to best times stats card', () => {
+    vi.useFakeTimers();
+    try {
+      render(<App />);
+
+      const scrambleText = screen.getByTestId('scramble-text');
+      const bestStatLabel = screen.getByText('Melhor');
+
+      // 1. Tapping on the scramble area starts 15s inspection
+      fireEvent.pointerDown(scrambleText);
+      fireEvent.pointerUp(scrambleText);
+      expect(screen.getByTestId('timer-display')).toHaveTextContent('15');
+
+      // 2. Holding on the "Melhor" (best times) stats card arms the timer and releasing starts solving
+      fireEvent.pointerDown(bestStatLabel);
+      act(() => {
+        vi.advanceTimersByTime(350);
+      });
+      fireEvent.pointerUp(bestStatLabel);
+      expect(screen.getByTestId('timer-display')).toHaveTextContent(/resolvendo/i);
+
+      // 3. Tapping on the scramble area while running stops the timer
+      act(() => {
+        vi.advanceTimersByTime(1250);
+      });
+      fireEvent.pointerDown(scrambleText);
+      fireEvent.pointerUp(scrambleText);
+      expect(screen.getByTestId('timer-display')).toHaveTextContent('1.25');
+    } finally {
+      vi.useRealTimers();
+    }
+  });
 });

@@ -114,8 +114,32 @@ export function TimerStage({
     celebration &&
     (celebration.isSinglePb || celebration.isAo5Pb);
 
+  const shouldIgnorePointer = (target: EventTarget | null) => {
+    if (phase === 'running') return false;
+    const el = target as HTMLElement | null;
+    if (!el || typeof el.closest !== 'function') return false;
+    return Boolean(
+      el.closest('button, a, input, select, textarea, [data-no-timer="true"]')
+    );
+  };
+
+  const handleStagePointerDown = (e: React.PointerEvent) => {
+    if (shouldIgnorePointer(e.target)) return;
+    onPointerDown();
+  };
+
+  const handleStagePointerUp = (e: React.PointerEvent) => {
+    if (shouldIgnorePointer(e.target)) return;
+    onPointerUp();
+  };
+
   return (
-    <main className="flex-1 min-h-0 flex flex-col justify-between px-4 py-2 relative">
+    <main
+      onPointerDown={handleStagePointerDown}
+      onPointerUp={handleStagePointerUp}
+      onPointerCancel={onPointerCancel}
+      className="flex-1 min-h-0 flex flex-col justify-between px-4 py-2 relative cursor-pointer select-none touch-none"
+    >
       {/* Scramble Card: 14px radius, graphite surface, sentence-case header, weight 400-500 */}
       <div className="relative z-10">
         <div className="surface-card rounded-[14px] p-3.5 space-y-2.5">
@@ -192,9 +216,6 @@ export function TimerStage({
       {/* Central Touch Timer Zone (Text on calm space, weight 500, zero glow) */}
       <div
         data-testid="timer-touch-zone"
-        onPointerDown={onPointerDown}
-        onPointerUp={onPointerUp}
-        onPointerCancel={onPointerCancel}
         className="relative z-10 flex-1 flex flex-col items-center justify-center cursor-pointer select-none touch-none"
       >
         {/* Quiet Personal Record Tag (No exclamation marks, no emoji, no bounce loop) */}
