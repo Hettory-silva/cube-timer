@@ -138,7 +138,7 @@ const DEFAULT_STATE: StoreState = {
   sessions: DEFAULT_SESSIONS,
   settings: {
     themeId: 'obsidian',
-    accentColor: '#c4b5fd',
+    accentColor: '#fbbf24',
     glowEnabled: true,
     inspectionEnabled: true,
     zenMode: false,

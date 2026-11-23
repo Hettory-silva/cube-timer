@@ -100,9 +100,9 @@ export function TopBar({
 
   return (
     <header className="relative z-30 px-4 pt-3 pb-2">
-      {/* Quiet Graphite Navigation Row (h-9 / 36px controls, 8px radius, 4px grid) */}
-      <div className="flex items-center justify-between gap-2">
-        <div className="flex items-center gap-2 min-w-0">
+      {/* Quiet Graphite Navigation Row (h-8 / 32px controls, 8px radius, 4px grid) */}
+      <div className="flex items-center justify-between gap-1.5">
+        <div className="flex items-center gap-1.5 min-w-0 flex-1">
           <select
             aria-label="Modalidade do cubo"
             value={selectedEvent}
@@ -119,13 +119,13 @@ export function TopBar({
           {/* Segmented Control: 10px outer radius, 4px padding -> 6px inner radius */}
           <div
             title="Cubo da sessão"
-            className="relative grid grid-cols-4 w-[156px] h-8 p-1 rounded-[10px] bg-[#19191b] border border-white/[0.08] shrink-0"
+            className="relative grid grid-cols-4 w-[132px] h-8 p-1 rounded-[10px] bg-[#18181a] border border-white/[0.08] shrink-0"
           >
             <div
               style={{
                 transform: `translateX(${activeEventIndex * 100}%)`,
               }}
-              className="pointer-events-none absolute top-1 bottom-1 left-1 w-[calc((100%-8px)/4)] rounded-[6px] bg-[#232325] shadow-[inset_0_1px_0_rgba(255,255,255,0.1)] transition-transform duration-150 ease-[cubic-bezier(0.22,1,0.36,1)]"
+              className="pointer-events-none absolute top-1 bottom-1 left-1 w-[calc((100%-8px)/4)] rounded-[6px] bg-[#222225] shadow-[inset_0_1px_0_rgba(255,255,255,0.1)] transition-transform duration-150 ease-[cubic-bezier(0.22,1,0.36,1)]"
             />
             {EVENT_ORDER.map((ev) => {
               const active = selectedEvent === ev;
@@ -137,7 +137,7 @@ export function TopBar({
                   className={`relative z-10 rounded-[6px] text-xs font-medium transition-colors duration-150 ${
                     active
                       ? 'text-[#ededed]'
-                      : 'text-[#85858b] hover:text-[#a1a1a6]'
+                      : 'text-[#7e7e85] hover:text-[#a1a1a6]'
                   }`}
                 >
                   {SHORT_EVENT_NAMES[ev]}
@@ -147,7 +147,7 @@ export function TopBar({
           </div>
 
           {/* Session Dropdown Control (8px radius, 32px tall) */}
-          <div className="relative" ref={dropdownRef}>
+          <div className="relative min-w-0 flex-1 max-w-[124px]" ref={dropdownRef}>
             <select
               aria-label="Sessão ativa"
               value={activeSession.id}
@@ -165,13 +165,13 @@ export function TopBar({
               type="button"
               data-testid="session-dropdown-trigger"
               onClick={() => setSessionDropdownOpen((o) => !o)}
-              className="inline-flex items-center gap-2 h-8 px-3 rounded-[8px] bg-[#19191b] hover:bg-[#232325] border border-white/[0.08] text-xs font-medium text-[#ededed] active:scale-[0.98] transition-[background-color,transform] duration-150 max-w-[132px]"
+              className="w-full inline-flex items-center justify-between gap-1 h-8 px-2.5 rounded-[8px] bg-[#18181a] hover:bg-[#222225] border border-white/[0.08] text-xs font-medium text-[#ededed] active:scale-[0.98] transition-[background-color,transform] duration-150 min-w-0"
             >
               <span className="truncate">{activeSession.name}</span>
               <ChevronDown
-                size={14}
+                size={13}
                 strokeWidth={1.5}
-                className={`text-[#85858b] shrink-0 transition-transform duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                className={`text-[#7e7e85] shrink-0 transition-transform duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] ${
                   sessionDropdownOpen ? 'rotate-180' : 'rotate-0'
                 }`}
               />
@@ -230,7 +230,7 @@ export function TopBar({
         </div>
 
         {/* Right Controls: Tactile Keycap 15s, Appearance, Zen */}
-        <div className="flex items-center gap-1.5 shrink-0">
+        <div className="flex items-center gap-1 shrink-0">
           <button
             type="button"
             data-testid="inspection-toggle"
@@ -240,10 +240,10 @@ export function TopBar({
                 inspectionEnabled: !settings.inspectionEnabled,
               })
             }
-            className={`h-8 px-2.5 rounded-[8px] border text-xs font-mono font-medium transition-colors duration-150 active:scale-[0.98] ${
+            className={`h-8 px-2 rounded-[8px] border text-xs font-mono font-medium transition-colors duration-150 active:scale-[0.98] ${
               settings.inspectionEnabled
-                ? 'bg-[#232325] border-white/[0.14] text-[#ededed] shadow-[inset_0_1px_0_rgba(255,255,255,0.1)]'
-                : 'bg-[#19191b] border-white/[0.08] text-[#85858b] hover:text-[#a1a1a6]'
+                ? 'bg-[#222225] border-white/[0.14] text-[#ededed] shadow-[inset_0_1px_0_rgba(255,255,255,0.1)]'
+                : 'bg-[#18181a] border-white/[0.08] text-[#7e7e85] hover:text-[#a1a1a6]'
             }`}
           >
             15s
@@ -256,27 +256,27 @@ export function TopBar({
             title="Superfície e cor de destaque"
             className={`h-8 w-8 rounded-[8px] border flex items-center justify-center transition-colors duration-150 active:scale-[0.98] ${
               showAppearance
-                ? 'bg-[#232325] border-white/[0.14] text-[#ededed]'
-                : 'bg-[#19191b] border-white/[0.08] text-[#85858b] hover:text-[#ededed]'
+                ? 'bg-[#222225] border-white/[0.14] text-[#ededed]'
+                : 'bg-[#18181a] border-white/[0.08] text-[#7e7e85] hover:text-[#ededed]'
             }`}
           >
-            <SlidersHorizontal size={15} strokeWidth={1.5} />
+            <SlidersHorizontal size={14} strokeWidth={1.5} />
           </button>
 
           <button
             type="button"
             onClick={() => onUpdateSettings({ zenMode: !settings.zenMode })}
             aria-label={settings.zenMode ? 'Sair do Modo Zen' : 'Modo Zen'}
-            className={`inline-flex items-center gap-1.5 h-8 px-2.5 rounded-[8px] border text-xs font-medium transition-colors duration-150 active:scale-[0.98] ${
+            className={`inline-flex items-center gap-1 h-8 px-2 rounded-[8px] border text-xs font-medium transition-colors duration-150 active:scale-[0.98] ${
               settings.zenMode
-                ? 'bg-[#232325] border-white/[0.14] text-[#ededed]'
-                : 'bg-[#19191b] border-white/[0.08] text-[#a1a1a6] hover:text-[#ededed]'
+                ? 'bg-[#222225] border-white/[0.14] text-[#ededed]'
+                : 'bg-[#18181a] border-white/[0.08] text-[#a1a1a6] hover:text-[#ededed]'
             }`}
           >
             {settings.zenMode ? (
-              <EyeOff size={14} strokeWidth={1.5} className="text-[#85858b]" />
+              <EyeOff size={13} strokeWidth={1.5} className="text-[#7e7e85]" />
             ) : (
-              <Eye size={14} strokeWidth={1.5} className="text-[#85858b]" />
+              <Eye size={13} strokeWidth={1.5} className="text-[#7e7e85]" />
             )}
             <span>{settings.zenMode ? 'Sair' : 'Zen'}</span>
           </button>

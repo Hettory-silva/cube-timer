@@ -56,8 +56,8 @@ export function ScramblePreview({
         el.setAttribute('tempo-scale', '0');
         el.setAttribute('alg', '');
         el.setAttribute('experimental-setup-alg', scramble);
-        el.style.width = '112px';
-        el.style.height = '112px';
+        el.style.width = '104px';
+        el.style.height = '104px';
         el.style.background = 'transparent';
         holderRef.current.appendChild(el);
         playerRef.current = el;
@@ -123,7 +123,7 @@ export function ScramblePreview({
       onPointerDown={(e) => e.stopPropagation()}
       onPointerUp={(e) => e.stopPropagation()}
       onPointerCancel={(e) => e.stopPropagation()}
-      className="flex flex-col items-end gap-1.5 pointer-events-auto"
+      className="surface-card rounded-[14px] p-2 flex flex-col items-center justify-between gap-1.5 pointer-events-auto shrink-0"
     >
       <div
         data-testid={mode === '3d' ? 'cube-preview-3d' : 'cube-preview-2d'}
@@ -133,11 +133,11 @@ export function ScramblePreview({
         onPointerUp={handlePointerUp}
         onPointerCancel={handlePointerUp}
         title="Arraste para girar o cubo em 3D"
-        className="relative w-[112px] h-[112px] flex items-center justify-center cursor-grab active:cursor-grabbing select-none"
+        className="surface-well relative w-[108px] h-[96px] rounded-[8px] flex items-center justify-center cursor-grab active:cursor-grabbing select-none overflow-hidden"
       >
         <div
           ref={holderRef}
-          className="w-[112px] h-[112px] flex items-center justify-center"
+          className="w-[104px] h-[104px] flex items-center justify-center"
         />
         {mode === '3d' && (
           <span data-unseen="true" className="sr-only">
@@ -146,31 +146,31 @@ export function ScramblePreview({
         )}
       </div>
 
-      {/* Quiet Graphite Segmented Control (8px outer radius -> 5px inner radius, no glow) */}
-      <div className="inline-flex items-center gap-1 p-0.5 rounded-[8px] bg-[#19191b] border border-white/[0.08]">
+      {/* Quiet Graphite Segmented Control (8px outer radius -> 5px inner radius) */}
+      <div className="w-full flex items-center justify-between gap-1 p-0.5 rounded-[7px] bg-[#131314] border border-white/[0.07]">
         <button
           type="button"
           data-testid="preview-mode-switch"
           onClick={() => setMode((m) => (m === '3d' ? '2d' : '3d'))}
           aria-label="Alternar visualização 3D e 2D"
-          className="relative grid grid-cols-2 w-16 h-6 rounded-[6px] text-xs font-mono font-medium overflow-hidden"
+          className="relative grid grid-cols-2 flex-1 h-5 rounded-[5px] text-[11px] font-mono font-medium overflow-hidden"
         >
           <span
             style={{
               transform: mode === '3d' ? 'translateX(0%)' : 'translateX(100%)',
             }}
-            className="pointer-events-none absolute inset-y-0 left-0 w-1/2 rounded-[5px] bg-[#232325] shadow-[inset_0_1px_0_rgba(255,255,255,0.08)] transition-transform duration-150 ease-[cubic-bezier(0.22,1,0.36,1)]"
+            className="pointer-events-none absolute inset-y-0 left-0 w-1/2 rounded-[4px] bg-[#222225] shadow-[inset_0_1px_0_rgba(255,255,255,0.08)] transition-transform duration-150 ease-[cubic-bezier(0.22,1,0.36,1)]"
           />
           <span
             className={`relative z-10 flex items-center justify-center transition-colors duration-150 ${
-              mode === '3d' ? 'text-[#ededed]' : 'text-[#85858b]'
+              mode === '3d' ? 'text-[#ededed]' : 'text-[#7e7e85]'
             }`}
           >
             3D
           </span>
           <span
             className={`relative z-10 flex items-center justify-center transition-colors duration-150 ${
-              mode === '2d' ? 'text-[#ededed]' : 'text-[#85858b]'
+              mode === '2d' ? 'text-[#ededed]' : 'text-[#7e7e85]'
             }`}
           >
             2D
@@ -182,9 +182,9 @@ export function ScramblePreview({
           onClick={handleResetOrbit}
           title="Resetar ângulo 3D"
           aria-label="Resetar ângulo 3D"
-          className="h-6 w-6 rounded-[5px] inline-flex items-center justify-center text-[#85858b] hover:text-[#ededed] hover:bg-[#232325] transition-colors duration-150"
+          className="h-5 w-5 rounded-[4px] inline-flex items-center justify-center text-[#7e7e85] hover:text-[#ededed] hover:bg-[#222225] transition-colors duration-150"
         >
-          <RotateCcw size={13} strokeWidth={1.5} />
+          <RotateCcw size={12} strokeWidth={1.5} />
         </button>
       </div>
     </div>

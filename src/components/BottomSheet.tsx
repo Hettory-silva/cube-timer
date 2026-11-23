@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { ChevronDown, ChevronUp, RotateCcw, Trash2, X } from 'lucide-react';
+import { CubeEvent } from '../core/scramble';
 import {
   calculateAoN,
   formatTimeMs,
@@ -7,8 +8,11 @@ import {
   SessionStats,
   SolveRecord,
 } from '../core/stats';
+import { ScramblePreview } from './ScramblePreview';
 
 interface BottomSheetProps {
+  event: CubeEvent;
+  scramble: string;
   solves: SolveRecord[];
   stats: SessionStats;
   expanded: boolean;
@@ -30,6 +34,8 @@ function formatRollingAo5(solves: SolveRecord[], startIndex: number): string {
 }
 
 export function BottomSheet({
+  event,
+  scramble,
   solves,
   stats,
   expanded,
@@ -57,7 +63,7 @@ export function BottomSheet({
         <div className="surface-card p-3 rounded-[14px] space-y-2 text-xs">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2 font-mono tabular-nums">
-              <span className="text-[#85858b]">
+              <span className="text-[#7e7e85]">
                 #{solves.length - solves.indexOf(inspectedSolve)}
               </span>
               <span className="font-medium text-sm text-[#ededed]">
@@ -73,8 +79,8 @@ export function BottomSheet({
                 onClick={() => onTogglePenalty(inspectedSolve.id, '+2')}
                 className={`h-7 px-2.5 rounded-[6px] border transition-colors duration-150 ${
                   inspectedSolve.penalty === '+2'
-                    ? 'bg-[#232325] border-white/[0.18] text-[#ededed]'
-                    : 'bg-[#141415] border-white/[0.08] text-[#a1a1a6]'
+                    ? 'bg-[#222225] border-white/[0.18] text-[#ededed]'
+                    : 'bg-[#131314] border-white/[0.08] text-[#a1a1a6]'
                 }`}
               >
                 +2
@@ -84,8 +90,8 @@ export function BottomSheet({
                 onClick={() => onTogglePenalty(inspectedSolve.id, 'DNF')}
                 className={`h-7 px-2.5 rounded-[6px] border transition-colors duration-150 ${
                   inspectedSolve.penalty === 'DNF'
-                    ? 'bg-[#232325] border-[#e5484d]/50 text-[#e5484d]'
-                    : 'bg-[#141415] border-white/[0.08] text-[#a1a1a6]'
+                    ? 'bg-[#222225] border-[#e5484d]/50 text-[#e5484d]'
+                    : 'bg-[#131314] border-white/[0.08] text-[#a1a1a6]'
                 }`}
               >
                 DNF
@@ -94,7 +100,7 @@ export function BottomSheet({
                 <button
                   type="button"
                   onClick={() => onLoadScramble(inspectedSolve.scramble)}
-                  className="h-7 px-2.5 rounded-[6px] bg-[#141415] border border-white/[0.08] text-[#a1a1a6] hover:text-[#ededed] font-sans inline-flex items-center gap-1 transition-colors duration-150"
+                  className="h-7 px-2.5 rounded-[6px] bg-[#131314] border border-white/[0.08] text-[#a1a1a6] hover:text-[#ededed] font-sans inline-flex items-center gap-1 transition-colors duration-150"
                 >
                   <RotateCcw size={13} strokeWidth={1.5} />
                   <span>Repetir</span>
@@ -106,14 +112,14 @@ export function BottomSheet({
                   onDeleteSolve(inspectedSolve.id);
                   setSelectedSolveId(null);
                 }}
-                className="h-7 px-2.5 rounded-[6px] bg-[#141415] border border-white/[0.08] text-[#e5484d] font-sans transition-colors duration-150"
+                className="h-7 px-2.5 rounded-[6px] bg-[#131314] border border-white/[0.08] text-[#e5484d] font-sans transition-colors duration-150"
               >
                 Apagar
               </button>
               <button
                 type="button"
                 onClick={() => setSelectedSolveId(null)}
-                className="h-7 w-7 rounded-[6px] inline-flex items-center justify-center text-[#85858b] hover:text-[#ededed]"
+                className="h-7 w-7 rounded-[6px] inline-flex items-center justify-center text-[#7e7e85] hover:text-[#ededed]"
               >
                 <X size={14} strokeWidth={1.5} />
               </button>
@@ -125,47 +131,68 @@ export function BottomSheet({
         </div>
       )}
 
-      {/* Asymmetric Rhythm (unslop §7): 5 Compact Stat Figures in a Row ABOVE the Times Table Card */}
-      <div
-        data-testid="solve-trend-chart"
-        onPointerDown={onPointerDown}
-        onPointerUp={onPointerUp}
-        onPointerCancel={onPointerCancel}
-        className="surface-card rounded-[14px] px-4 py-2.5 grid grid-cols-5 gap-3 cursor-pointer select-none touch-none"
-      >
-        <div>
-          <div className="text-xs text-[#85858b]">Atual</div>
-          <div className="mt-0.5 text-base font-mono font-medium tabular-nums text-[#ededed]">
-            {stats.current}
+      {/* Docked Bento Row: Best Times Telemetry Matrix (Left) + 3D Scramble Cube Pod (Right) */}
+      <div className="flex items-stretch gap-2">
+        <div
+          data-testid="solve-trend-chart"
+          onPointerDown={onPointerDown}
+          onPointerUp={onPointerUp}
+          onPointerCancel={onPointerCancel}
+          className="surface-card flex-1 rounded-[14px] p-3 flex flex-col justify-between cursor-pointer select-none touch-none"
+        >
+          {/* Top Row: Primary Figures (Atual & Melhor) */}
+          <div className="grid grid-cols-2 gap-3 pb-2.5 border-b border-white/[0.07]">
+            <div>
+              <div className="text-[11px] text-[#7e7e85]">Atual</div>
+              <div className="mt-0.5 text-lg font-mono font-medium tabular-nums text-[#ededed] leading-tight">
+                {stats.current}
+              </div>
+            </div>
+            <div>
+              <div className="text-[11px] text-[#7e7e85] flex items-center gap-1.5">
+                <span>Melhor</span>
+                <span
+                  style={{ backgroundColor: accentColor }}
+                  className="w-1.5 h-1.5 rounded-full"
+                />
+              </div>
+              <div
+                style={{ color: accentColor }}
+                className="mt-0.5 text-lg font-mono font-medium tabular-nums leading-tight"
+              >
+                {stats.best}
+              </div>
+            </div>
+          </div>
+
+          {/* Bottom Row: Rolling Averages (Ao5, Ao12, Mo3) */}
+          <div className="grid grid-cols-3 gap-2 pt-2">
+            <div>
+              <div className="text-[11px] text-[#7e7e85]">Ao5</div>
+              <div className="mt-0.5 text-sm font-mono font-medium tabular-nums text-[#ededed]">
+                {stats.ao5}
+              </div>
+            </div>
+            <div>
+              <div className="text-[11px] text-[#7e7e85]">Ao12</div>
+              <div className="mt-0.5 text-sm font-mono font-medium tabular-nums text-[#ededed]">
+                {stats.ao12}
+              </div>
+            </div>
+            <div>
+              <div className="text-[11px] text-[#7e7e85]">Mo3</div>
+              <div className="mt-0.5 text-sm font-mono font-medium tabular-nums text-[#a1a1a6]">
+                {stats.mo3}
+              </div>
+            </div>
           </div>
         </div>
-        <div>
-          <div className="text-xs text-[#85858b]">Melhor</div>
-          <div
-            style={{ color: accentColor }}
-            className="mt-0.5 text-base font-mono font-medium tabular-nums"
-          >
-            {stats.best}
-          </div>
-        </div>
-        <div>
-          <div className="text-xs text-[#85858b]">Ao5</div>
-          <div className="mt-0.5 text-base font-mono font-medium tabular-nums text-[#ededed]">
-            {stats.ao5}
-          </div>
-        </div>
-        <div>
-          <div className="text-xs text-[#85858b]">Ao12</div>
-          <div className="mt-0.5 text-base font-mono font-medium tabular-nums text-[#ededed]">
-            {stats.ao12}
-          </div>
-        </div>
-        <div>
-          <div className="text-xs text-[#85858b]">Mo3</div>
-          <div className="mt-0.5 text-base font-mono font-medium tabular-nums text-[#a1a1a6]">
-            {stats.mo3}
-          </div>
-        </div>
+
+        <ScramblePreview
+          event={event}
+          scramble={scramble}
+          accentColor={accentColor}
+        />
       </div>
 
       {/* Main Solves Table Card: 14px radius, aligned numeric columns, signature keycap penalties */}
@@ -214,7 +241,7 @@ export function BottomSheet({
           <button
             type="button"
             onClick={onToggleExpand}
-            className="h-7 px-2.5 rounded-[6px] inline-flex items-center gap-1.5 text-xs font-mono text-[#a1a1a6] hover:text-[#ededed] hover:bg-[#232325] transition-colors duration-150"
+            className="h-7 px-2.5 rounded-[6px] inline-flex items-center gap-1.5 text-xs font-mono text-[#a1a1a6] hover:text-[#ededed] hover:bg-[#222225] transition-colors duration-150"
           >
             <span>
               {stats.count} {stats.count === 1 ? 'tempo' : 'tempos'}
@@ -228,7 +255,7 @@ export function BottomSheet({
         </div>
 
         {/* Table Rows: 32px uniform height (h-8), right-aligned tabular figures */}
-        <div className="grid grid-cols-12 items-center h-7 px-2 text-xs text-[#85858b] border-b border-white/[0.06]">
+        <div className="grid grid-cols-12 items-center h-7 px-2 text-xs text-[#7e7e85] border-b border-white/[0.06]">
           <span className="col-span-2">Nº</span>
           <span className="col-span-5 text-right">Tempo</span>
           <span className="col-span-5 text-right">Média 5</span>
@@ -236,11 +263,11 @@ export function BottomSheet({
 
         <div
           className={`no-scrollbar overflow-y-auto divide-y divide-white/[0.04] font-mono text-xs tabular-nums ${
-            expanded ? 'max-h-44' : 'max-h-24'
+            expanded ? 'max-h-40' : 'max-h-24'
           }`}
         >
           {solves.length === 0 ? (
-            <div className="h-12 flex items-center justify-center font-sans text-xs text-[#85858b]">
+            <div className="h-12 flex items-center justify-center font-sans text-xs text-[#7e7e85]">
               Nenhum tempo registrado nesta sessão
             </div>
           ) : (
@@ -257,11 +284,11 @@ export function BottomSheet({
                   }
                   className={`w-full grid grid-cols-12 items-center h-8 px-2 rounded-[6px] transition-colors duration-150 ${
                     isSelected
-                      ? 'bg-[#232325] text-[#ededed] shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]'
-                      : 'hover:bg-[#232325]/60 text-[#ededed]'
+                      ? 'bg-[#222225] text-[#ededed] shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]'
+                      : 'hover:bg-[#222225]/60 text-[#ededed]'
                   }`}
                 >
-                  <span className="col-span-2 text-left text-[#85858b]">
+                  <span className="col-span-2 text-left text-[#7e7e85]">
                     {solves.length - idx}
                   </span>
                   <span
