@@ -6,15 +6,20 @@ import {
   pickRandomTrainerCase,
   TrainerCase,
   TrainerCategory,
+  TrainerPoolMode,
 } from '../core/trainer';
 
 interface TrainerModalProps {
   open: boolean;
   accentColor: string;
   customAlgorithms: Record<string, string>;
+  selectedTrainerIds: string[];
   onSaveCustomAlgorithm: (caseId: string, algorithm: string | null) => void;
+  onToggleSelectCase: (caseId: string) => void;
+  onClearSelection: () => void;
   onClose: () => void;
-  onLoadIntoTimer: (setupScramble: string, label: string) => void;
+  onLoadSingleCase: (trainerCase: TrainerCase) => void;
+  onStartRandomDrill: (mode: TrainerPoolMode, group?: string | null) => void;
 }
 
 const CATEGORIES: TrainerCategory[] = ['OLL', 'PLL', 'F2L'];
@@ -23,9 +28,13 @@ export function TrainerModal({
   open,
   accentColor,
   customAlgorithms,
+  selectedTrainerIds,
   onSaveCustomAlgorithm,
+  onToggleSelectCase,
+  onClearSelection,
   onClose,
-  onLoadIntoTimer,
+  onLoadSingleCase,
+  onStartRandomDrill,
 }: TrainerModalProps) {
   const [category, setCategory] = useState<TrainerCategory>('PLL');
   const [selectedGroup, setSelectedGroup] = useState<string | null>(null);
@@ -59,13 +68,12 @@ export function TrainerModal({
         el.setAttribute('camera-latitude', '38');
         el.setAttribute('tempo-scale', '0');
         el.setAttribute('alg', '');
-        // z2 puts Yellow on top (U) and White on bottom (D) for standard CFOP OLL/PLL/F2L
         el.setAttribute(
           'experimental-setup-alg',
           getYellowTopSetup(currentCase.setup)
         );
-        el.style.width = '136px';
-        el.style.height = '136px';
+        el.style.width = '128px';
+        el.style.height = '128px';
         el.style.background = 'transparent';
         cubeHolderRef.current.appendChild(el);
       })
@@ -86,6 +94,7 @@ export function TrainerModal({
     ? allCasesInCat.filter((c) => c.group === selectedGroup)
     : allCasesInCat;
 
+  const selectedSet = new Set(selectedTrainerIds);
   const customAlg = customAlgorithms[currentCase.id];
   const displayedAlgorithm = customAlg || currentCase.algorithm;
 
@@ -130,6 +139,15 @@ export function TrainerModal({
     setEditingAlg(false);
   };
 
+  const randomDrillMode: TrainerPoolMode =
+    selectedTrainerIds.length > 0 ? 'CUSTOM' : category;
+  const randomDrillLabel =
+    selectedTrainerIds.length > 0
+      ? `Aleatório (${selectedTrainerIds.length} escolhidos)`
+      : selectedGroup
+      ? `Aleatório · ${selectedGroup}`
+      : `Aleatório · Todos ${category}`;
+
   return (
     <div
       data-testid="trainer-modal"
@@ -153,6 +171,40 @@ export function TrainerModal({
             className="tap-press w-8 h-8 rounded-full bg-white/[0.07] hover:bg-white/[0.14] flex items-center justify-center text-white/70 hover:text-white"
           >
             ✕
+          </button>
+        </div>
+
+        {/* Direct Continuous Random Training Bar (All 119 OR Active Category / Custom Selection) */}
+        <div className="grid grid-cols-12 gap-1.5">
+          <button
+            type="button"
+            data-testid="trainer-start-random-btn"
+            onClick={() => {
+              onStartRandomDrill(
+                randomDrillMode,
+                selectedTrainerIds.length > 0 ? null : selectedGroup
+              );
+              onClose();
+            }}
+            style={{
+              backgroundColor: `${accentColor}28`,
+              borderColor: `${accentColor}70`,
+              color: accentColor,
+            }}
+            className="col-span-8 tap-press py-2 px-2.5 rounded-xl border text-[11px] font-bold truncate"
+          >
+            ⚡ {randomDrillLabel}
+          </button>
+          <button
+            type="button"
+            data-testid="trainer-start-all-119-btn"
+            onClick={() => {
+              onStartRandomDrill('ALL', null);
+              onClose();
+            }}
+            className="col-span-4 tap-press py-2 px-2 rounded-xl border border-amber-300/40 bg-amber-300/15 text-amber-200 text-[10px] font-mono font-bold truncate"
+          >
+            Todos (119)
           </button>
         </div>
 
@@ -238,7 +290,7 @@ export function TrainerModal({
         </div>
 
         {/* Active Case Card */}
-        <div className="tagda-scramble-box rounded-2xl p-3 space-y-2">
+        <div className="tagda-scramble-box rounded-2xl p-2.5 space-y-2">
           <div className="flex items-center justify-between gap-2">
             <span className="text-sm font-bold text-white truncate">
               {currentCase.name}
@@ -260,14 +312,14 @@ export function TrainerModal({
             <div
               ref={cubeHolderRef}
               data-testid="trainer-cube-preview"
-              className="w-[136px] h-[136px] flex items-center justify-center"
+              className="w-[128px] h-[128px] flex items-center justify-center"
             />
           </div>
 
           <div className="space-y-1.5 text-xs">
             <div className="bg-black/25 rounded-xl px-2.5 py-1.5 border border-white/[0.06]">
               <div className="text-[9px] font-mono uppercase tracking-wider text-white/40 mb-0.5">
-                Setup (Segure com Amarelo em cima)
+                Setup (Amarelo em cima)
               </div>
               <div
                 data-testid="trainer-setup-alg"
@@ -367,70 +419,114 @@ export function TrainerModal({
             </div>
           </div>
 
-          {/* Action Buttons */}
+          {/* Single-Case Quick Actions */}
           <div className="grid grid-cols-2 gap-2 pt-0.5">
             <button
               type="button"
               onClick={handleNextRandom}
-              className="tap-press py-2 rounded-xl bg-white/[0.08] hover:bg-white/[0.14] text-xs font-semibold text-white"
+              className="tap-press py-1.5 rounded-xl bg-white/[0.08] hover:bg-white/[0.14] text-[11px] font-semibold text-white"
             >
-              Próximo aleatório
+              Ver outro caso
             </button>
             <button
               type="button"
               onClick={() => {
-                onLoadIntoTimer(currentCase.setup, currentCase.name);
+                onLoadSingleCase(currentCase);
                 onClose();
               }}
-              style={{
-                backgroundColor: `${accentColor}28`,
-                borderColor: `${accentColor}66`,
-                color: accentColor,
-              }}
-              className="tap-press py-2 rounded-xl border text-xs font-bold"
+              className="tap-press py-1.5 rounded-xl bg-white/[0.08] hover:bg-white/[0.14] text-[11px] font-semibold text-white"
             >
               Treinar no Timer
             </button>
           </div>
         </div>
 
-        {/* Compact Case Selector List */}
+        {/* Compact Case Selector List with Optional + Selection */}
         <div className="flex-1 min-h-0 overflow-y-auto no-scrollbar space-y-1 pr-0.5">
-          <div className="text-[10px] font-mono uppercase tracking-wider text-white/35 px-1">
-            Casos ({visibleCases.length})
+          <div className="flex items-center justify-between text-[10px] font-mono text-white/40 px-1">
+            <span>
+              {selectedTrainerIds.length > 0
+                ? `${selectedTrainerIds.length} selecionado(s) para sorteio`
+                : `Sem seleção = todos aleatórios (${visibleCases.length})`}
+            </span>
+            {selectedTrainerIds.length > 0 && (
+              <button
+                type="button"
+                data-testid="clear-trainer-selection-btn"
+                onClick={onClearSelection}
+                className="text-red-300 hover:text-red-200"
+              >
+                limpar
+              </button>
+            )}
           </div>
           <div className="grid grid-cols-3 gap-1">
             {visibleCases.map((item) => {
-              const selected = item.id === currentCase.id;
-              const isCustomized = Boolean(customAlgorithms[item.id]);
+              const viewing = item.id === currentCase.id;
+              const isPicked = selectedSet.has(item.id);
               return (
+                <div
+                  key={item.id}
+                  style={
+                    viewing
+                      ? {
+                          backgroundColor: `${accentColor}22`,
+                          borderColor: `${accentColor}66`,
+                        }
+                      : undefined
+                  }
+                  className={`rounded-xl border flex items-center justify-between overflow-hidden transition ${
+                    viewing
+                      ? ''
+                      : 'bg-white/[0.04] border-white/[0.08]'
+                  }`}
+                >
                   <button
-                    key={item.id}
                     type="button"
                     onClick={() => {
                       setEditingAlg(false);
                       setCurrentCase(item);
                     }}
-                    style={
-                      selected
-                        ? {
-                            backgroundColor: `${accentColor}24`,
-                            borderColor: `${accentColor}66`,
-                            color: accentColor,
-                          }
-                        : undefined
-                    }
-                    className={`tap-row px-2 py-1.5 rounded-xl text-left text-[10px] font-mono border transition flex items-center justify-between gap-1 ${
-                      selected
+                    style={viewing ? { color: accentColor } : undefined}
+                    className={`flex-1 min-w-0 px-1.5 py-1.5 text-left text-[10px] font-mono truncate ${
+                      viewing
                         ? 'font-bold'
-                        : 'bg-white/[0.04] border-white/[0.08] text-white/65 hover:text-white'
+                        : 'text-white/70 hover:text-white'
                     }`}
                   >
-                  <span className="truncate">{item.name}</span>
-                  {isCustomized && (
-                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 shrink-0" />
-                  )}
-                </button>
+                    {item.name}
+                  </button>
+                  <button
+                    type="button"
+                    data-testid={`pick-case-${item.id}`}
+                    title={
+                      isPicked
+                        ? 'Remover da seleção'
+                        : 'Adicionar à seleção para treinar'
+                    }
+                    aria-label={
+                      isPicked
+                        ? `Remover ${item.name} da seleção`
+                        : `Adicionar ${item.name} à seleção`
+                    }
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      onToggleSelectCase(item.id);
+                    }}
+                    style={
+                      isPicked
+                        ? { backgroundColor: accentColor, color: '#0f172a' }
+                        : undefined
+                    }
+                    className={`tap-press w-5 h-full flex items-center justify-center text-[10px] font-bold shrink-0 ${
+                      isPicked
+                        ? ''
+                        : 'bg-white/[0.05] text-white/45 hover:text-white'
+                    }`}
+                  >
+                    {isPicked ? '✓' : '+'}
+                  </button>
+                </div>
               );
             })}
           </div>

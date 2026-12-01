@@ -145,6 +145,7 @@ export interface StoreState {
   sessions: SessionData[];
   settings: AppearanceSettings;
   customAlgorithms?: Record<string, string>;
+  selectedTrainerIds?: string[];
 }
 
 const DEFAULT_SESSIONS: SessionData[] = [
@@ -185,6 +186,7 @@ const DEFAULT_STATE: StoreState = {
     goalTimeMs: null,
   },
   customAlgorithms: {},
+  selectedTrainerIds: [],
 };
 
 const VALID_EVENTS: CubeEvent[] = ALL_EVENTS;
@@ -350,6 +352,12 @@ function parseAndSanitizeState(raw: string | null): StoreState | null {
       }
     }
 
+    const selectedTrainerIds = Array.isArray(parsed.selectedTrainerIds)
+      ? parsed.selectedTrainerIds.filter(
+          (id): id is string => typeof id === 'string' && id.trim().length > 0
+        )
+      : [];
+
     return {
       selectedEvent,
       activeSessionId: activeSess.id,
@@ -357,6 +365,7 @@ function parseAndSanitizeState(raw: string | null): StoreState | null {
       sessions: validSessions,
       settings,
       customAlgorithms,
+      selectedTrainerIds,
     };
   } catch {
     return null;
@@ -639,12 +648,34 @@ export function useStore() {
     []
   );
 
+  const toggleTrainerSelection = useCallback((caseId: string) => {
+    setState((prev) => {
+      const current = prev.selectedTrainerIds || [];
+      const exists = current.includes(caseId);
+      const next = exists
+        ? current.filter((id) => id !== caseId)
+        : [...current, caseId];
+      return {
+        ...prev,
+        selectedTrainerIds: next,
+      };
+    });
+  }, []);
+
+  const clearTrainerSelection = useCallback(() => {
+    setState((prev) => ({
+      ...prev,
+      selectedTrainerIds: [],
+    }));
+  }, []);
+
   return {
     state,
     activeSession,
     allSessions: state.sessions,
     currentEventSessions,
     customAlgorithms: state.customAlgorithms || {},
+    selectedTrainerIds: state.selectedTrainerIds || [],
     setEvent,
     selectSession,
     createSession,
@@ -656,5 +687,7 @@ export function useStore() {
     deleteSolve,
     updateSettings,
     setCustomAlgorithm,
+    toggleTrainerSelection,
+    clearTrainerSelection,
   };
 }

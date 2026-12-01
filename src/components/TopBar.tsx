@@ -17,6 +17,7 @@ import {
   PRIMARY_EVENTS,
   SHORT_EVENT_LABELS,
 } from '../core/scramble';
+import { TrainerPoolMode } from '../core/trainer';
 import {
   AccentColor,
   AppearanceSettings,
@@ -49,6 +50,8 @@ interface TopBarProps {
   sessions: SessionData[];
   activeSession: SessionData;
   settings: AppearanceSettings;
+  activeDrillMode: TrainerPoolMode | null;
+  selectedTrainerCount: number;
   onSelectEvent: (event: CubeEvent) => void;
   onSelectSession: (sessionId: string) => void;
   onCreateSession: (name: string, chosenEvent: CubeEvent) => void;
@@ -58,6 +61,8 @@ interface TopBarProps {
   onUpdateSettings: (partial: Partial<AppearanceSettings>) => void;
   onOpenTrainer: () => void;
   onOpenDuel: () => void;
+  onStartRandomDrill: (mode: TrainerPoolMode) => void;
+  onStopDrill: () => void;
 }
 
 export function TopBar({
@@ -65,6 +70,8 @@ export function TopBar({
   sessions,
   activeSession,
   settings,
+  activeDrillMode,
+  selectedTrainerCount,
   onSelectEvent,
   onSelectSession,
   onCreateSession,
@@ -74,6 +81,8 @@ export function TopBar({
   onUpdateSettings,
   onOpenTrainer,
   onOpenDuel,
+  onStartRandomDrill,
+  onStopDrill,
 }: TopBarProps) {
   const [showAppearance, setShowAppearance] = useState(false);
   const [showTrainingDrawer, setShowTrainingDrawer] = useState(false);
@@ -187,7 +196,8 @@ export function TopBar({
     settings.twoHandMode ||
     settings.manualEntry ||
     settings.splitsEnabled ||
-    settings.goalTimeMs !== null;
+    settings.goalTimeMs !== null ||
+    activeDrillMode !== null;
 
   return (
     <header className="relative z-30 px-4 pt-3 pb-1">
@@ -498,6 +508,86 @@ export function TopBar({
                 <Swords size={14} />
                 <span>Duelo 1v1 Local</span>
               </button>
+            </div>
+
+            {/* 1-Tap Continuous Random CFOP Drill on Main Timer */}
+            <div>
+              <div className="flex items-center justify-between text-[10px] font-mono uppercase tracking-[0.14em] text-white/45 mb-1.5">
+                <span>Treino Aleatório no Timer</span>
+                {activeDrillMode && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onStopDrill();
+                      setShowTrainingDrawer(false);
+                    }}
+                    className="text-red-300 hover:text-red-200 normal-case tracking-normal"
+                  >
+                    parar
+                  </button>
+                )}
+              </div>
+              <div
+                className={`grid gap-1 ${
+                  selectedTrainerCount > 0 ? 'grid-cols-5' : 'grid-cols-4'
+                }`}
+              >
+                {(
+                  [
+                    { mode: 'OLL', label: 'OLL' },
+                    { mode: 'PLL', label: 'PLL' },
+                    { mode: 'F2L', label: 'F2L' },
+                    { mode: 'ALL', label: 'Todos' },
+                  ] as const
+                ).map((item) => {
+                  const active = activeDrillMode === item.mode;
+                  return (
+                    <button
+                      key={item.mode}
+                      type="button"
+                      data-testid={`quick-drill-${item.mode}`}
+                      onClick={() => {
+                        if (active) {
+                          onStopDrill();
+                        } else {
+                          onStartRandomDrill(item.mode);
+                        }
+                        setShowTrainingDrawer(false);
+                      }}
+                      style={activeChipStyle(active)}
+                      className={`tap-press py-1.5 rounded-xl border text-[10px] font-mono font-semibold transition ${
+                        active
+                          ? ''
+                          : 'bg-white/[0.04] border-white/[0.08] text-white/65 hover:text-white'
+                      }`}
+                    >
+                      {item.label}
+                    </button>
+                  );
+                })}
+                {selectedTrainerCount > 0 && (
+                  <button
+                    type="button"
+                    data-testid="quick-drill-CUSTOM"
+                    onClick={() => {
+                      if (activeDrillMode === 'CUSTOM') {
+                        onStopDrill();
+                      } else {
+                        onStartRandomDrill('CUSTOM');
+                      }
+                      setShowTrainingDrawer(false);
+                    }}
+                    style={activeChipStyle(activeDrillMode === 'CUSTOM')}
+                    className={`tap-press py-1.5 rounded-xl border text-[10px] font-mono font-semibold transition ${
+                      activeDrillMode === 'CUSTOM'
+                        ? ''
+                        : 'bg-white/[0.04] border-white/[0.08] text-white/65 hover:text-white'
+                    }`}
+                  >
+                    Meus ({selectedTrainerCount})
+                  </button>
+                )}
+              </div>
             </div>
 
             {/* Extra WCA Puzzles */}

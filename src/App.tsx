@@ -8,11 +8,20 @@ import {
   Penalty,
   SolveRecord,
 } from './core/stats';
+import {
+  pickRandomFromPool,
+  TrainerCase,
+  TrainerPoolMode,
+} from './core/trainer';
 import { THEME_PRESETS, useStore } from './storage/useStore';
 import { useTimer } from './hooks/useTimer';
 import { useWakeLock } from './utils/feedback';
 import { TopBar } from './components/TopBar';
-import { RecordCelebration, TimerStage } from './components/TimerStage';
+import {
+  ActiveTrainerBanner,
+  RecordCelebration,
+  TimerStage,
+} from './components/TimerStage';
 import { BottomSheet } from './components/BottomSheet';
 import { TrainerModal } from './components/TrainerModal';
 import { DuelMode } from './components/DuelMode';
@@ -20,6 +29,13 @@ import { DuelMode } from './components/DuelMode';
 interface ScrambleHistoryState {
   list: string[];
   index: number;
+}
+
+interface ActiveDrillState {
+  mode: TrainerPoolMode;
+  group: string | null;
+  currentCase: TrainerCase;
+  isRandomContinuous: boolean;
 }
 
 function buildInitialHistory(): Record<CubeEvent, ScrambleHistoryState> {
@@ -36,6 +52,7 @@ export default function App() {
     activeSession,
     allSessions,
     customAlgorithms,
+    selectedTrainerIds,
     setEvent,
     selectSession,
     createSession,
@@ -47,6 +64,8 @@ export default function App() {
     deleteSolve,
     updateSettings,
     setCustomAlgorithm,
+    toggleTrainerSelection,
+    clearTrainerSelection,
   } = useStore();
 
   useWakeLock(state.settings.keepAwake);
@@ -60,15 +79,93 @@ export default function App() {
   );
   const [trainerOpen, setTrainerOpen] = useState(false);
   const [duelOpen, setDuelOpen] = useState(false);
-  const [trainerLabel, setTrainerLabel] = useState<string | null>(null);
+  const [activeDrill, setActiveDrill] = useState<ActiveDrillState | null>(null);
 
   const currentHistory =
     historyByEvent[state.selectedEvent] ?? historyByEvent['3x3'];
   const scramble = currentHistory.list[currentHistory.index];
 
+  const pushScrambleForEvent = useCallback(
+    (ev: CubeEvent, nextScramble: string) => {
+      setHistoryByEvent((prev) => {
+        const entry = prev[ev];
+        const nextList = [...entry.list, nextScramble];
+        return {
+          ...prev,
+          [ev]: { list: nextList, index: nextList.length - 1 },
+        };
+      });
+    },
+    []
+  );
+
+  const handleStartRandomDrill = useCallback(
+    (mode: TrainerPoolMode, group: string | null = null) => {
+      if (state.selectedEvent !== '3x3') {
+        setEvent('3x3');
+      }
+      const nextCase = pickRandomFromPool(
+        mode,
+        selectedTrainerIds,
+        undefined,
+        group
+      );
+      setActiveDrill({
+        mode,
+        group,
+        currentCase: nextCase,
+        isRandomContinuous: true,
+      });
+      pushScrambleForEvent('3x3', nextCase.setup);
+    },
+    [pushScrambleForEvent, selectedTrainerIds, setEvent, state.selectedEvent]
+  );
+
+  const handleLoadSingleTrainerCase = useCallback(
+    (trainerCase: TrainerCase) => {
+      if (state.selectedEvent !== '3x3') {
+        setEvent('3x3');
+      }
+      setActiveDrill({
+        mode: trainerCase.category,
+        group: null,
+        currentCase: trainerCase,
+        isRandomContinuous: false,
+      });
+      pushScrambleForEvent('3x3', trainerCase.setup);
+    },
+    [pushScrambleForEvent, setEvent, state.selectedEvent]
+  );
+
+  const handleExitTrainer = useCallback(() => {
+    setActiveDrill(null);
+    pushScrambleForEvent(
+      state.selectedEvent,
+      generateScramble(state.selectedEvent)
+    );
+  }, [pushScrambleForEvent, state.selectedEvent]);
+
   const handleNextScramble = useCallback(
     (ev: CubeEvent = state.selectedEvent) => {
-      setTrainerLabel(null);
+      // If continuous random CFOP training is active on 3x3, auto-draw next random algorithm!
+      if (activeDrill && activeDrill.isRandomContinuous && ev === '3x3') {
+        const nextCase = pickRandomFromPool(
+          activeDrill.mode,
+          selectedTrainerIds,
+          activeDrill.currentCase.id,
+          activeDrill.group
+        );
+        setActiveDrill((prev) =>
+          prev ? { ...prev, currentCase: nextCase } : null
+        );
+        pushScrambleForEvent('3x3', nextCase.setup);
+        return;
+      }
+
+      if (activeDrill && !activeDrill.isRandomContinuous) {
+        setActiveDrill(null);
+      }
+
       setHistoryByEvent((prev) => {
         const entry = prev[ev];
         if (entry.index < entry.list.length - 1) {
@@ -84,12 +181,11 @@ export default function App() {
         };
       });
     },
-    [state.selectedEvent]
+    [activeDrill, pushScrambleForEvent, selectedTrainerIds, state.selectedEvent]
   );
 
   const handlePrevScramble = useCallback(() => {
     const ev = state.selectedEvent;
-    setTrainerLabel(null);
     setHistoryByEvent((prev) => {
       const entry = prev[ev];
       if (entry.index <= 0) return prev;
@@ -101,22 +197,12 @@ export default function App() {
   }, [state.selectedEvent]);
 
   const handleLoadScramble = useCallback(
-    (customScramble: string, label?: string) => {
-      const ev = label ? '3x3' : state.selectedEvent;
-      if (label && state.selectedEvent !== '3x3') {
-        setEvent('3x3');
-      }
-      setTrainerLabel(label ?? null);
-      setHistoryByEvent((prev) => {
-        const entry = prev[ev];
-        const nextList = [...entry.list, customScramble];
-        return {
-          ...prev,
-          [ev]: { list: nextList, index: nextList.length - 1 },
-        };
-      });
+    (customScramble: string) => {
+      const ev = state.selectedEvent;
+      setActiveDrill(null);
+      pushScrambleForEvent(ev, customScramble);
     },
-    [setEvent, state.selectedEvent]
+    [pushScrambleForEvent, state.selectedEvent]
   );
 
   const handleSolveComplete = useCallback(
@@ -185,7 +271,9 @@ export default function App() {
   const handleSelectEvent = useCallback(
     (event: CubeEvent) => {
       setCelebration(null);
-      setTrainerLabel(null);
+      if (event !== '3x3') {
+        setActiveDrill(null);
+      }
       setEvent(event);
       timer.resetToIdle();
     },
@@ -237,6 +325,26 @@ export default function App() {
     [activeSession.solves]
   );
 
+  const trainerBanner: ActiveTrainerBanner | null = useMemo(() => {
+    if (!activeDrill) return null;
+    const modeLabel =
+      activeDrill.mode === 'ALL'
+        ? 'CFOP (119)'
+        : activeDrill.mode === 'CUSTOM'
+        ? `SELECIONADOS (${selectedTrainerIds.length})`
+        : activeDrill.group
+        ? `${activeDrill.mode} · ${activeDrill.group}`
+        : activeDrill.mode;
+    return {
+      modeLabel,
+      caseName: activeDrill.currentCase.name,
+      algorithm:
+        customAlgorithms[activeDrill.currentCase.id] ||
+        activeDrill.currentCase.algorithm,
+      isRandomContinuous: activeDrill.isRandomContinuous,
+    };
+  }, [activeDrill, customAlgorithms, selectedTrainerIds.length]);
+
   const activeTheme =
     THEME_PRESETS[state.settings.themeId] || THEME_PRESETS.obsidian;
   const accent = state.settings.accentColor;
@@ -286,6 +394,10 @@ export default function App() {
         sessions={allSessions}
         activeSession={activeSession}
         settings={state.settings}
+        activeDrillMode={
+          activeDrill?.isRandomContinuous ? activeDrill.mode : null
+        }
+        selectedTrainerCount={selectedTrainerIds.length}
         onSelectEvent={handleSelectEvent}
         onSelectSession={handleSelectSession}
         onCreateSession={handleCreateSession}
@@ -295,6 +407,8 @@ export default function App() {
         onUpdateSettings={updateSettings}
         onOpenTrainer={() => setTrainerOpen(true)}
         onOpenDuel={() => setDuelOpen(true)}
+        onStartRandomDrill={(mode) => handleStartRandomDrill(mode, null)}
+        onStopDrill={handleExitTrainer}
       />
 
       <TimerStage
@@ -320,7 +434,7 @@ export default function App() {
         manualEntry={state.settings.manualEntry}
         splitsEnabled={state.settings.splitsEnabled}
         zenMode={state.settings.zenMode}
-        trainerLabel={trainerLabel}
+        trainerBanner={trainerBanner}
         onPrevScramble={handlePrevScramble}
         onNextScramble={() => handleNextScramble()}
         onPointerDown={timer.handlePointerDown}
@@ -328,7 +442,7 @@ export default function App() {
         onPointerCancel={timer.handlePointerCancel}
         onCancelInspection={timer.cancelInspection}
         onSubmitManualSolve={(ms, pen) => handleSolveComplete(ms, pen)}
-        onClearTrainerLabel={() => setTrainerLabel(null)}
+        onExitTrainer={handleExitTrainer}
       />
 
       {!state.settings.zenMode && (
@@ -343,7 +457,7 @@ export default function App() {
           }
           onTogglePenalty={togglePenalty}
           onDeleteSolve={deleteSolve}
-          onLoadScramble={(s) => handleLoadScramble(s)}
+          onLoadScramble={handleLoadScramble}
         />
       )}
 
@@ -351,9 +465,13 @@ export default function App() {
         open={trainerOpen}
         accentColor={state.settings.accentColor}
         customAlgorithms={customAlgorithms}
+        selectedTrainerIds={selectedTrainerIds}
         onSaveCustomAlgorithm={setCustomAlgorithm}
+        onToggleSelectCase={toggleTrainerSelection}
+        onClearSelection={clearTrainerSelection}
         onClose={() => setTrainerOpen(false)}
-        onLoadIntoTimer={(setup, label) => handleLoadScramble(setup, label)}
+        onLoadSingleCase={handleLoadSingleTrainerCase}
+        onStartRandomDrill={handleStartRandomDrill}
       />
 
       <DuelMode

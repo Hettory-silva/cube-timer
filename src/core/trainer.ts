@@ -1,4 +1,5 @@
 export type TrainerCategory = 'OLL' | 'PLL' | 'F2L';
+export type TrainerPoolMode = 'ALL' | TrainerCategory | 'CUSTOM';
 
 export interface TrainerCase {
   id: string;
@@ -260,6 +261,41 @@ export function pickRandomTrainerCase(
   const pool = getCasesByCategory(category).filter(
     (c) => !group || c.group === group
   );
+  const filtered = pool.filter((c) => c.id !== excludeId);
+  const source = filtered.length > 0 ? filtered : pool;
+  return source[Math.floor(Math.random() * source.length)];
+}
+
+export function getPoolCases(
+  mode: TrainerPoolMode,
+  selectedIds: string[] = [],
+  group?: string | null
+): TrainerCase[] {
+  if (mode === 'CUSTOM' && selectedIds.length > 0) {
+    const idSet = new Set(selectedIds);
+    const chosen = TRAINER_CASES.filter((c) => idSet.has(c.id));
+    if (chosen.length > 0) return chosen;
+  }
+  if (mode === 'ALL') {
+    return TRAINER_CASES;
+  }
+  const cat: TrainerCategory =
+    mode === 'OLL' || mode === 'PLL' || mode === 'F2L' ? mode : 'PLL';
+  const catCases = getCasesByCategory(cat);
+  if (group) {
+    const grouped = catCases.filter((c) => c.group === group);
+    if (grouped.length > 0) return grouped;
+  }
+  return catCases;
+}
+
+export function pickRandomFromPool(
+  mode: TrainerPoolMode,
+  selectedIds: string[] = [],
+  excludeId?: string,
+  group?: string | null
+): TrainerCase {
+  const pool = getPoolCases(mode, selectedIds, group);
   const filtered = pool.filter((c) => c.id !== excludeId);
   const source = filtered.length > 0 ? filtered : pool;
   return source[Math.floor(Math.random() * source.length)];

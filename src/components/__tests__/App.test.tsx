@@ -396,4 +396,48 @@ describe('CubeTimer portrait UI (pt-BR)', () => {
       screen.queryByTestId('manage-session-row-2x2-default')
     ).not.toBeInTheDocument();
   });
+
+  it('runs continuous random CFOP training on the timer (All 119 or custom selected subset) with peek-alg toggle', () => {
+    render(<App />);
+
+    // 1. Start 1-tap continuous random drill of ALL 119 CFOP algorithms (OLL + PLL + F2L)
+    fireEvent.click(screen.getByTestId('training-drawer-trigger'));
+    fireEvent.click(screen.getByTestId('quick-drill-ALL'));
+
+    expect(screen.getByTestId('scramble-header-label')).toHaveTextContent(
+      /TREINO ALEATÓRIO · CFOP \(119\) · AMARELO ↑/i
+    );
+    const firstSetup = screen.getByTestId('scramble-text').textContent;
+
+    // Peek at the current case's algorithm
+    fireEvent.click(screen.getByTestId('toggle-peek-alg-btn'));
+    expect(screen.getByTestId('trainer-peek-box')).toBeInTheDocument();
+
+    // Advance to next random case -> stays in random continuous drill and auto-hides peek box
+    fireEvent.click(screen.getByRole('button', { name: /próximo scramble/i }));
+    expect(screen.getByTestId('scramble-header-label')).toHaveTextContent(
+      /TREINO ALEATÓRIO · CFOP \(119\) · AMARELO ↑/i
+    );
+    expect(screen.queryByTestId('trainer-peek-box')).not.toBeInTheDocument();
+    expect(screen.getByTestId('scramble-text').textContent).not.toBe(
+      firstSetup
+    );
+
+    // 2. Open Trainer Modal, pick 2 specific PLLs (+), and start random drill on just those 2
+    fireEvent.click(screen.getByTestId('training-drawer-trigger'));
+    fireEvent.click(screen.getByTestId('open-trainer-btn'));
+    fireEvent.click(screen.getByTestId('pick-case-pll-t'));
+    fireEvent.click(screen.getByTestId('pick-case-pll-jb'));
+    fireEvent.click(screen.getByTestId('trainer-start-random-btn'));
+
+    expect(screen.getByTestId('scramble-header-label')).toHaveTextContent(
+      /TREINO ALEATÓRIO · SELECIONADOS \(2\) · AMARELO ↑/i
+    );
+
+    // Exit random training cleanly back to normal SCRAMBLE
+    fireEvent.click(screen.getByTestId('exit-trainer-drill-btn'));
+    expect(screen.getByTestId('scramble-header-label')).toHaveTextContent(
+      'SCRAMBLE'
+    );
+  });
 });

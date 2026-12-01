@@ -25,6 +25,13 @@ interface TouchBurst {
   y: number;
 }
 
+export interface ActiveTrainerBanner {
+  modeLabel: string;
+  caseName: string;
+  algorithm: string;
+  isRandomContinuous: boolean;
+}
+
 interface TimerStageProps {
   event: CubeEvent;
   scramble: string;
@@ -48,7 +55,7 @@ interface TimerStageProps {
   manualEntry: boolean;
   splitsEnabled: boolean;
   zenMode: boolean;
-  trainerLabel: string | null;
+  trainerBanner: ActiveTrainerBanner | null;
   onPrevScramble: () => void;
   onNextScramble: () => void;
   onPointerDown: (pointerId?: number) => void;
@@ -56,7 +63,7 @@ interface TimerStageProps {
   onPointerCancel: (pointerId?: number) => void;
   onCancelInspection: () => void;
   onSubmitManualSolve: (timeMs: number, penalty: Penalty) => void;
-  onClearTrainerLabel: () => void;
+  onExitTrainer: () => void;
 }
 
 export function TimerStage({
@@ -80,7 +87,7 @@ export function TimerStage({
   manualEntry,
   splitsEnabled,
   zenMode,
-  trainerLabel,
+  trainerBanner,
   onPrevScramble,
   onNextScramble,
   onPointerDown,
@@ -88,14 +95,20 @@ export function TimerStage({
   onPointerCancel,
   onCancelInspection,
   onSubmitManualSolve,
-  onClearTrainerLabel,
+  onExitTrainer,
 }: TimerStageProps) {
   const [copiedScramble, setCopiedScramble] = useState(false);
+  const [revealAlg, setRevealAlg] = useState(false);
   const [isPressed, setIsPressed] = useState(false);
   const [bursts, setBursts] = useState<TouchBurst[]>([]);
   const [manualInput, setManualInput] = useState('');
   const [manualPenalty, setManualPenalty] = useState<Penalty>(null);
   const inInspectionFlow = phase === 'inspection' || isInspecting;
+
+  // Hide peeked algorithm whenever a new random case arrives
+  React.useEffect(() => {
+    setRevealAlg(false);
+  }, [scramble, trainerBanner?.caseName]);
 
   const scrambleTokens = useMemo(
     () => scramble.trim().split(/\s+/).filter(Boolean),
@@ -247,19 +260,24 @@ export function TimerStage({
 
       {/* Authentic Tagda Timer Scramble Box */}
       <div className="relative z-10">
-        <div className="flex items-center justify-center gap-2 text-[10px] font-mono uppercase tracking-[0.26em] text-white/35 mb-1.5">
-          <span>
-            {trainerLabel
-              ? `TREINO · ${trainerLabel} · AMARELO ↑`
+        <div className="flex items-center justify-center gap-2 text-[10px] font-mono uppercase tracking-[0.22em] text-white/45 mb-1.5">
+          <span data-testid="scramble-header-label">
+            {trainerBanner
+              ? `${
+                  trainerBanner.isRandomContinuous
+                    ? `TREINO ALEATÓRIO · ${trainerBanner.modeLabel}`
+                    : `TREINO · ${trainerBanner.caseName}`
+                } · AMARELO ↑`
               : 'SCRAMBLE'}
           </span>
-          {trainerLabel && (
+          {trainerBanner && (
             <button
               type="button"
-              onClick={onClearTrainerLabel}
-              className="text-white/50 hover:text-white tracking-normal normal-case"
+              data-testid="exit-trainer-drill-btn"
+              onClick={onExitTrainer}
+              className="text-red-300/80 hover:text-red-200 tracking-normal normal-case"
             >
-              (limpar)
+              (sair)
             </button>
           )}
         </div>
@@ -290,6 +308,21 @@ export function TimerStage({
             ))}
           </div>
 
+          {/* Optional Peek of Current Trainer Case Name & Algorithm */}
+          {trainerBanner && revealAlg && phase !== 'running' && (
+            <div
+              data-testid="trainer-peek-box"
+              className="mt-2 px-2.5 py-1.5 rounded-xl bg-black/25 border border-white/[0.08] text-center font-mono text-[11px] animate-popover-spring"
+            >
+              <span className="text-white/60 mr-1.5">
+                {trainerBanner.caseName}:
+              </span>
+              <span style={{ color: accentColor }} className="font-bold">
+                {trainerBanner.algorithm}
+              </span>
+            </div>
+          )}
+
           {phase !== 'running' && !inInspectionFlow && (
             <div className="mt-2 pt-1.5 border-t border-white/[0.06] flex items-center justify-between text-[11px] font-mono text-white/40">
               <button
@@ -302,14 +335,27 @@ export function TimerStage({
                 ‹ anterior
               </button>
 
-              <button
-                type="button"
-                onClick={handleCopyScramble}
-                aria-label="Copiar scramble"
-                className="tap-press px-1.5 py-0.5 rounded hover:text-white/90 transition"
-              >
-                {copiedScramble ? 'copiado ✓' : 'copiar'}
-              </button>
+              <div className="flex items-center gap-3">
+                {trainerBanner && (
+                  <button
+                    type="button"
+                    data-testid="toggle-peek-alg-btn"
+                    onClick={() => setRevealAlg((v) => !v)}
+                    style={{ color: revealAlg ? accentColor : undefined }}
+                    className="tap-press px-1.5 py-0.5 rounded hover:text-white/90 transition"
+                  >
+                    {revealAlg ? 'ocultar alg' : 'ver alg'}
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={handleCopyScramble}
+                  aria-label="Copiar scramble"
+                  className="tap-press px-1.5 py-0.5 rounded hover:text-white/90 transition"
+                >
+                  {copiedScramble ? 'copiado ✓' : 'copiar'}
+                </button>
+              </div>
 
               <button
                 type="button"
@@ -585,7 +631,7 @@ export function TimerStage({
             event={event}
             scramble={scramble}
             accentColor={accentColor}
-            yellowTop={Boolean(trainerLabel)}
+            yellowTop={Boolean(trainerBanner)}
           />
         </div>
       )}
