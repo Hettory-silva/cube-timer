@@ -391,7 +391,7 @@ export function TopBar({
       >
         <div className="overflow-hidden">
           <div className="theme-menu-panel p-3 rounded-2xl space-y-3 text-xs">
-            {/* Quick Special Modes: OLL/PLL Trainer & 1v1 Split-Screen Duel */}
+            {/* Quick Special Modes: OLL/PLL Trainer (Amber/Gold) & 1v1 Split-Screen Duel (Coral/Rose) */}
             <div className="grid grid-cols-2 gap-2">
               <button
                 type="button"
@@ -400,12 +400,20 @@ export function TopBar({
                   setShowTrainingDrawer(false);
                   onOpenTrainer();
                 }}
-                style={{
-                  borderColor: `${accent}66`,
-                  backgroundColor: `${accent}1e`,
-                  color: accent,
-                }}
-                className="tap-press flex items-center justify-center gap-1.5 py-2 px-2.5 rounded-xl border font-bold text-[11px]"
+                style={
+                  THEME_PRESETS[settings.themeId]?.isLight
+                    ? {
+                        borderColor: 'rgba(217, 119, 6, 0.45)',
+                        backgroundColor: 'rgba(251, 191, 36, 0.22)',
+                        color: '#92400e',
+                      }
+                    : {
+                        borderColor: 'rgba(251, 191, 36, 0.5)',
+                        backgroundColor: 'rgba(251, 191, 36, 0.16)',
+                        color: '#fbbf24',
+                      }
+                }
+                className="tap-press flex items-center justify-center gap-1.5 py-2 px-2.5 rounded-xl border font-bold text-[11px] shadow-[0_4px_14px_-4px_rgba(251,191,36,0.28)]"
               >
                 <GraduationCap size={14} />
                 <span>Treinar OLL / PLL</span>
@@ -418,12 +426,20 @@ export function TopBar({
                   setShowTrainingDrawer(false);
                   onOpenDuel();
                 }}
-                style={{
-                  borderColor: `${accent}66`,
-                  backgroundColor: `${accent}1e`,
-                  color: accent,
-                }}
-                className="tap-press flex items-center justify-center gap-1.5 py-2 px-2.5 rounded-xl border font-bold text-[11px]"
+                style={
+                  THEME_PRESETS[settings.themeId]?.isLight
+                    ? {
+                        borderColor: 'rgba(225, 29, 72, 0.4)',
+                        backgroundColor: 'rgba(251, 113, 133, 0.2)',
+                        color: '#9f1239',
+                      }
+                    : {
+                        borderColor: 'rgba(251, 113, 133, 0.5)',
+                        backgroundColor: 'rgba(251, 113, 133, 0.16)',
+                        color: '#fb7185',
+                      }
+                }
+                className="tap-press flex items-center justify-center gap-1.5 py-2 px-2.5 rounded-xl border font-bold text-[11px] shadow-[0_4px_14px_-4px_rgba(251,113,133,0.28)]"
               >
                 <Swords size={14} />
                 <span>Duelo 1v1 Local</span>
