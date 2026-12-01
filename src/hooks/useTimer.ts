@@ -1,5 +1,6 @@
 import { useState, useRef, useEffect, useCallback } from 'react';
 import { Penalty } from '../core/stats';
+import { playWcaAudioCue, triggerHaptic } from '../utils/feedback';
 
 export type TimerPhase =
   | 'idle'
@@ -17,13 +18,25 @@ export const INSPECTION_PLUS2_MS = 17000;
 export const WARN_8S_MS = 8000;
 export const WARN_12S_MS = 12000;
 
+export const SPLIT_LABELS = ['Cruz', 'F2L', 'OLL', 'PLL'] as const;
+
 interface UseTimerOptions {
   inspectionEnabled: boolean;
-  onSolveComplete: (timeMs: number, penalty: Penalty) => void;
+  hapticsEnabled?: boolean;
+  soundEnabled?: boolean;
+  twoHandMode?: boolean;
+  splitCount?: number;
+  disabled?: boolean;
+  onSolveComplete: (timeMs: number, penalty: Penalty, splitsMs?: number[]) => void;
 }
 
 export function useTimer({
   inspectionEnabled,
+  hapticsEnabled = false,
+  soundEnabled = false,
+  twoHandMode = false,
+  splitCount = 1,
+  disabled = false,
   onSolveComplete,
 }: UseTimerOptions) {
   const [phase, setPhase] = useState<TimerPhase>('idle');
@@ -34,6 +47,8 @@ export function useTimer({
   const [inspectionWarning, setInspectionWarning] =
     useState<InspectionWarning>('none');
   const [lastPenalty, setLastPenalty] = useState<Penalty>(null);
+  const [activeTouchCount, setActiveTouchCount] = useState<number>(0);
+  const [currentSplits, setCurrentSplits] = useState<number[]>([]);
 
   const phaseRef = useRef<TimerPhase>('idle');
   const startTimeRef = useRef<number>(0);
@@ -45,11 +60,29 @@ export function useTimer({
   const inspectionIntervalRef = useRef<ReturnType<typeof setInterval> | null>(
     null
   );
+  const activePointersRef = useRef<Set<number>>(new Set());
   const isPointerDownRef = useRef<boolean>(false);
   const ignoreNextPointerUpRef = useRef<boolean>(false);
+  const splitsRef = useRef<number[]>([]);
+  const lastWarnAnnouncedRef = useRef<InspectionWarning>('none');
 
   const onSolveCompleteRef = useRef(onSolveComplete);
   onSolveCompleteRef.current = onSolveComplete;
+
+  const hapticsRef = useRef(hapticsEnabled);
+  hapticsRef.current = hapticsEnabled;
+
+  const soundRef = useRef(soundEnabled);
+  soundRef.current = soundEnabled;
+
+  const twoHandRef = useRef(twoHandMode);
+  twoHandRef.current = twoHandMode;
+
+  const splitCountRef = useRef(Math.max(1, splitCount));
+  splitCountRef.current = Math.max(1, splitCount);
+
+  const disabledRef = useRef(disabled);
+  disabledRef.current = disabled;
 
   const setPhaseSync = useCallback((next: TimerPhase) => {
     phaseRef.current = next;
@@ -87,6 +120,7 @@ export function useTimer({
     inspectionStartRef.current = performance.now();
     setInInspectionSync(true);
     queuedPenaltyRef.current = null;
+    lastWarnAnnouncedRef.current = 'none';
     setDisplayMs(0);
     setInspectionRemainingSec(15);
     setInspectionWarning('none');
@@ -102,23 +136,40 @@ export function useTimer({
       if (elapsed >= INSPECTION_PLUS2_MS) {
         clearInspectionInterval();
         clearHoldTimeout();
-        if (isPointerDownRef.current) {
+        if (isPointerDownRef.current || activePointersRef.current.size > 0) {
           ignoreNextPointerUpRef.current = true;
         }
         setInInspectionSync(false);
         queuedPenaltyRef.current = 'DNF';
         setInspectionWarning('dnf');
+        lastWarnAnnouncedRef.current = 'dnf';
         setLastPenalty('DNF');
         setDisplayMs(0);
         setPhaseSync('stopped');
+        triggerHaptic('warn', hapticsRef.current);
         onSolveCompleteRef.current(0, 'DNF');
       } else if (elapsed >= INSPECTION_LIMIT_MS) {
         queuedPenaltyRef.current = '+2';
         setInspectionWarning('plus2');
+        if (lastWarnAnnouncedRef.current !== 'plus2') {
+          lastWarnAnnouncedRef.current = 'plus2';
+          triggerHaptic('warn', hapticsRef.current);
+          playWcaAudioCue('plus2', soundRef.current);
+        }
       } else if (elapsed >= WARN_12S_MS) {
         setInspectionWarning('12s');
+        if (lastWarnAnnouncedRef.current !== '12s') {
+          lastWarnAnnouncedRef.current = '12s';
+          triggerHaptic('warn', hapticsRef.current);
+          playWcaAudioCue('12s', soundRef.current);
+        }
       } else if (elapsed >= WARN_8S_MS) {
         setInspectionWarning('8s');
+        if (lastWarnAnnouncedRef.current !== '8s') {
+          lastWarnAnnouncedRef.current = '8s';
+          triggerHaptic('tap', hapticsRef.current);
+          playWcaAudioCue('8s', soundRef.current);
+        }
       } else {
         setInspectionWarning('none');
       }
@@ -135,6 +186,8 @@ export function useTimer({
     clearRunLoop();
     setInInspectionSync(false);
     startTimeRef.current = performance.now();
+    splitsRef.current = [];
+    setCurrentSplits([]);
     setDisplayMs(0);
     setLastPenalty(queuedPenaltyRef.current);
     setPhaseSync('running');
@@ -147,114 +200,199 @@ export function useTimer({
     runRafRef.current = requestAnimationFrame(tick);
   }, [clearInspectionInterval, clearRunLoop, setInInspectionSync, setPhaseSync]);
 
-  const handlePointerDown = useCallback(() => {
-    isPointerDownRef.current = true;
-    const current = phaseRef.current;
+  const beginHoldArming = useCallback(() => {
+    setPhaseSync('holding');
+    clearHoldTimeout();
+    holdTimeoutRef.current = setTimeout(() => {
+      setPhaseSync('ready');
+      triggerHaptic('ready', hapticsRef.current);
+      playWcaAudioCue('ready', soundRef.current);
+    }, HOLD_DELAY_MS);
+  }, [clearHoldTimeout, setPhaseSync]);
 
-    if (current === 'running') {
-      clearRunLoop();
-      const finalMs = Math.max(
-        10,
-        Math.round(performance.now() - startTimeRef.current)
-      );
-      const penalty = queuedPenaltyRef.current;
-      queuedPenaltyRef.current = null;
-      setDisplayMs(finalMs);
-      setLastPenalty(penalty);
-      ignoreNextPointerUpRef.current = true;
-      setPhaseSync('stopped');
-      onSolveCompleteRef.current(finalMs, penalty);
-      return;
-    }
+  const handlePointerDown = useCallback(
+    (pointerId = 1, isKeyboard = false) => {
+      if (disabledRef.current) return;
 
-    if (current === 'idle' || current === 'stopped') {
-      ignoreNextPointerUpRef.current = false;
-      if (inspectionEnabled && !inInspectionRef.current) {
+      activePointersRef.current.add(pointerId);
+      setActiveTouchCount(activePointersRef.current.size);
+      isPointerDownRef.current = true;
+      const current = phaseRef.current;
+
+      if (current === 'running') {
+        const elapsedMs = Math.max(
+          10,
+          Math.round(performance.now() - startTimeRef.current)
+        );
+
+        // If multiphase splits are enabled and more phases remain, log intermediate split
+        if (
+          splitCountRef.current > 1 &&
+          splitsRef.current.length < splitCountRef.current - 1
+        ) {
+          const nextSplits = [...splitsRef.current, elapsedMs];
+          splitsRef.current = nextSplits;
+          setCurrentSplits(nextSplits);
+          ignoreNextPointerUpRef.current = true;
+          triggerHaptic('split', hapticsRef.current);
+          playWcaAudioCue('split', soundRef.current);
+          return;
+        }
+
+        clearRunLoop();
+        const penalty = queuedPenaltyRef.current;
+        queuedPenaltyRef.current = null;
+        setDisplayMs(elapsedMs);
+        setLastPenalty(penalty);
+        ignoreNextPointerUpRef.current = true;
+        setPhaseSync('stopped');
+        triggerHaptic('stop', hapticsRef.current);
+        playWcaAudioCue('stop', soundRef.current);
+
+        if (splitCountRef.current > 1) {
+          const finalSplits = [...splitsRef.current, elapsedMs];
+          splitsRef.current = finalSplits;
+          setCurrentSplits(finalSplits);
+          onSolveCompleteRef.current(elapsedMs, penalty, finalSplits);
+        } else {
+          onSolveCompleteRef.current(elapsedMs, penalty);
+        }
         return;
       }
-      queuedPenaltyRef.current = null;
-      setLastPenalty(null);
-      setPhaseSync('holding');
-      clearHoldTimeout();
-      holdTimeoutRef.current = setTimeout(() => {
-        setPhaseSync('ready');
-      }, HOLD_DELAY_MS);
-      return;
-    }
 
-    if (current === 'inspection') {
-      ignoreNextPointerUpRef.current = false;
-      setPhaseSync('holding');
-      clearHoldTimeout();
-      holdTimeoutRef.current = setTimeout(() => {
-        setPhaseSync('ready');
-      }, HOLD_DELAY_MS);
-    }
-  }, [clearHoldTimeout, clearRunLoop, inspectionEnabled, setPhaseSync]);
-
-  const handlePointerUp = useCallback(() => {
-    const hadActiveDown = isPointerDownRef.current;
-    isPointerDownRef.current = false;
-
-    if (ignoreNextPointerUpRef.current) {
-      ignoreNextPointerUpRef.current = false;
-      return;
-    }
-
-    if (!hadActiveDown) return;
-
-    const current = phaseRef.current;
-
-    if (
-      (current === 'idle' || current === 'stopped') &&
-      inspectionEnabled &&
-      !inInspectionRef.current
-    ) {
-      setLastPenalty(null);
-      setPhaseSync('inspection');
-      startInspectionLoop();
-      return;
-    }
-
-    if (current === 'holding') {
-      clearHoldTimeout();
-      if (inInspectionRef.current) {
-        setPhaseSync('inspection');
-      } else {
-        setPhaseSync('idle');
+      if (current === 'idle' || current === 'stopped') {
+        ignoreNextPointerUpRef.current = false;
+        if (inspectionEnabled && !inInspectionRef.current) {
+          return;
+        }
+        // In 2-hand Stackmat mode (for touch/mouse), wait until 2 fingers are down
+        if (
+          twoHandRef.current &&
+          !isKeyboard &&
+          activePointersRef.current.size < 2
+        ) {
+          return;
+        }
+        queuedPenaltyRef.current = null;
+        setLastPenalty(null);
+        beginHoldArming();
+        return;
       }
-      return;
-    }
 
-    if (current === 'ready') {
-      clearHoldTimeout();
-      startRunningLoop();
-    }
-  }, [
-    clearHoldTimeout,
-    inspectionEnabled,
-    setPhaseSync,
-    startInspectionLoop,
-    startRunningLoop,
-  ]);
+      if (current === 'inspection') {
+        ignoreNextPointerUpRef.current = false;
+        if (
+          twoHandRef.current &&
+          !isKeyboard &&
+          activePointersRef.current.size < 2
+        ) {
+          return;
+        }
+        beginHoldArming();
+      }
+    },
+    [beginHoldArming, clearRunLoop, inspectionEnabled, setPhaseSync]
+  );
 
-  const handlePointerCancel = useCallback(() => {
-    isPointerDownRef.current = false;
-    ignoreNextPointerUpRef.current = false;
-    const current = phaseRef.current;
-    if (current === 'holding' || current === 'ready') {
-      clearHoldTimeout();
-      setPhaseSync(inInspectionRef.current ? 'inspection' : 'idle');
-    }
-  }, [clearHoldTimeout, setPhaseSync]);
+  const handlePointerUp = useCallback(
+    (pointerId = 1, isKeyboard = false) => {
+      const hadActiveDown =
+        isPointerDownRef.current || activePointersRef.current.has(pointerId);
+      activePointersRef.current.delete(pointerId);
+      setActiveTouchCount(activePointersRef.current.size);
+
+      if (activePointersRef.current.size === 0) {
+        isPointerDownRef.current = false;
+      }
+
+      if (ignoreNextPointerUpRef.current) {
+        if (activePointersRef.current.size === 0) {
+          ignoreNextPointerUpRef.current = false;
+        }
+        return;
+      }
+
+      if (!hadActiveDown) return;
+
+      const current = phaseRef.current;
+
+      if (
+        (current === 'idle' || current === 'stopped') &&
+        inspectionEnabled &&
+        !inInspectionRef.current
+      ) {
+        if (activePointersRef.current.size === 0) {
+          setLastPenalty(null);
+          setPhaseSync('inspection');
+          triggerHaptic('tap', hapticsRef.current);
+          startInspectionLoop();
+        }
+        return;
+      }
+
+      if (current === 'holding') {
+        clearHoldTimeout();
+        if (inInspectionRef.current) {
+          setPhaseSync('inspection');
+        } else {
+          setPhaseSync('idle');
+        }
+        return;
+      }
+
+      if (current === 'ready') {
+        // In 2-hand mode, wait until both fingers release to start (or keyboard space up)
+        if (
+          twoHandRef.current &&
+          !isKeyboard &&
+          activePointersRef.current.size > 0
+        ) {
+          return;
+        }
+        clearHoldTimeout();
+        startRunningLoop();
+      }
+    },
+    [
+      clearHoldTimeout,
+      inspectionEnabled,
+      setPhaseSync,
+      startInspectionLoop,
+      startRunningLoop,
+    ]
+  );
+
+  const handlePointerCancel = useCallback(
+    (pointerId?: number) => {
+      if (typeof pointerId === 'number') {
+        activePointersRef.current.delete(pointerId);
+      } else {
+        activePointersRef.current.clear();
+      }
+      setActiveTouchCount(activePointersRef.current.size);
+      if (activePointersRef.current.size === 0) {
+        isPointerDownRef.current = false;
+        ignoreNextPointerUpRef.current = false;
+      }
+      const current = phaseRef.current;
+      if (current === 'holding' || current === 'ready') {
+        clearHoldTimeout();
+        setPhaseSync(inInspectionRef.current ? 'inspection' : 'idle');
+      }
+    },
+    [clearHoldTimeout, setPhaseSync]
+  );
 
   const cancelInspection = useCallback(() => {
     clearInspectionInterval();
     clearHoldTimeout();
+    activePointersRef.current.clear();
+    setActiveTouchCount(0);
     isPointerDownRef.current = false;
     ignoreNextPointerUpRef.current = false;
     setInInspectionSync(false);
     queuedPenaltyRef.current = null;
+    lastWarnAnnouncedRef.current = 'none';
     setInspectionWarning('none');
     setInspectionRemainingSec(15);
     setDisplayMs(0);
@@ -270,10 +408,15 @@ export function useTimer({
     clearRunLoop();
     clearInspectionInterval();
     clearHoldTimeout();
+    activePointersRef.current.clear();
+    setActiveTouchCount(0);
     isPointerDownRef.current = false;
     ignoreNextPointerUpRef.current = false;
     setInInspectionSync(false);
     queuedPenaltyRef.current = null;
+    lastWarnAnnouncedRef.current = 'none';
+    splitsRef.current = [];
+    setCurrentSplits([]);
     setInspectionWarning('none');
     setLastPenalty(null);
     setDisplayMs(0);
@@ -288,18 +431,19 @@ export function useTimer({
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
+      if (disabledRef.current) return;
       const tag = (e.target as HTMLElement | null)?.tagName;
       if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA') return;
 
       if (phaseRef.current === 'running') {
         e.preventDefault();
-        handlePointerDown();
+        handlePointerDown(0, true);
         return;
       }
 
       if (e.code === 'Space' && !e.repeat) {
         e.preventDefault();
-        handlePointerDown();
+        handlePointerDown(0, true);
       } else if (e.code === 'Escape' && inInspectionRef.current) {
         e.preventDefault();
         cancelInspection();
@@ -307,12 +451,13 @@ export function useTimer({
     };
 
     const onKeyUp = (e: KeyboardEvent) => {
+      if (disabledRef.current) return;
       const tag = (e.target as HTMLElement | null)?.tagName;
       if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA') return;
 
       if (e.code === 'Space') {
         e.preventDefault();
-        handlePointerUp();
+        handlePointerUp(0, true);
       }
     };
 
@@ -339,6 +484,8 @@ export function useTimer({
     inspectionRemainingSec,
     inspectionWarning,
     lastPenalty,
+    activeTouchCount,
+    currentSplits,
     handlePointerDown,
     handlePointerUp,
     handlePointerCancel,

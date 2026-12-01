@@ -197,4 +197,112 @@ describe('useTimer WCA state machine hook', () => {
     });
     expect(result.current.phase).toBe('inspection');
   });
+
+  it('requires two simultaneous touches to arm in Two-Hand Stackmat mode and starts when both release', () => {
+    const onSolveComplete = vi.fn();
+    const { result } = renderHook(() =>
+      useTimer({
+        inspectionEnabled: false,
+        twoHandMode: true,
+        onSolveComplete,
+      })
+    );
+
+    // Single finger down -> stays idle (does not arm yet)
+    act(() => {
+      result.current.handlePointerDown(1);
+    });
+    expect(result.current.phase).toBe('idle');
+    expect(result.current.activeTouchCount).toBe(1);
+
+    // Second finger down -> begins holding
+    act(() => {
+      result.current.handlePointerDown(2);
+    });
+    expect(result.current.phase).toBe('holding');
+    expect(result.current.activeTouchCount).toBe(2);
+
+    // Hold 310ms -> ready
+    act(() => {
+      vi.advanceTimersByTime(310);
+    });
+    expect(result.current.phase).toBe('ready');
+
+    // Release first finger -> waits for second finger
+    act(() => {
+      result.current.handlePointerUp(1);
+    });
+    expect(result.current.phase).toBe('ready');
+
+    // Release second finger -> running!
+    act(() => {
+      result.current.handlePointerUp(2);
+    });
+    expect(result.current.phase).toBe('running');
+
+    // Single touch stops immediately
+    act(() => {
+      vi.advanceTimersByTime(1500);
+      result.current.handlePointerDown(3);
+    });
+    expect(result.current.phase).toBe('stopped');
+    expect(onSolveComplete).toHaveBeenCalledTimes(1);
+  });
+
+  it('records 4-phase splits (Cross, F2L, OLL, PLL) before stopping when splitCount is 4', () => {
+    const onSolveComplete = vi.fn();
+    const { result } = renderHook(() =>
+      useTimer({
+        inspectionEnabled: false,
+        splitCount: 4,
+        onSolveComplete,
+      })
+    );
+
+    act(() => {
+      result.current.handlePointerDown(1);
+      vi.advanceTimersByTime(310);
+      result.current.handlePointerUp(1);
+    });
+    expect(result.current.phase).toBe('running');
+
+    // Tap 1 -> Cross split at 1000ms
+    act(() => {
+      vi.advanceTimersByTime(1000);
+      result.current.handlePointerDown(1);
+      result.current.handlePointerUp(1);
+    });
+    expect(result.current.phase).toBe('running');
+    expect(result.current.currentSplits).toHaveLength(1);
+
+    // Tap 2 -> F2L split at 2500ms
+    act(() => {
+      vi.advanceTimersByTime(1500);
+      result.current.handlePointerDown(1);
+      result.current.handlePointerUp(1);
+    });
+    expect(result.current.phase).toBe('running');
+    expect(result.current.currentSplits).toHaveLength(2);
+
+    // Tap 3 -> OLL split at 3500ms
+    act(() => {
+      vi.advanceTimersByTime(1000);
+      result.current.handlePointerDown(1);
+      result.current.handlePointerUp(1);
+    });
+    expect(result.current.phase).toBe('running');
+    expect(result.current.currentSplits).toHaveLength(3);
+
+    // Tap 4 -> PLL finishes the solve at 4500ms
+    act(() => {
+      vi.advanceTimersByTime(1000);
+      result.current.handlePointerDown(1);
+    });
+    expect(result.current.phase).toBe('stopped');
+    expect(onSolveComplete).toHaveBeenCalledTimes(1);
+    const [totalMs, penalty, splitsMs] = onSolveComplete.mock.calls[0];
+    expect(totalMs).toBeGreaterThanOrEqual(4450);
+    expect(penalty).toBeNull();
+    expect(splitsMs).toHaveLength(4);
+  });
 });

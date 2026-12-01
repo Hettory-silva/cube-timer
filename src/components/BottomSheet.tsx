@@ -1,18 +1,22 @@
 import React, { useMemo, useState } from 'react';
 import {
+  calculateAo5Target,
   calculateAoN,
+  calculateGoalProgress,
   formatTimeMs,
   getEffectiveTimeMs,
   Penalty,
   SessionStats,
   SolveRecord,
 } from '../core/stats';
+import { SPLIT_LABELS } from '../hooks/useTimer';
 
 interface BottomSheetProps {
   solves: SolveRecord[];
   stats: SessionStats;
   expanded: boolean;
   accentColor: string;
+  goalTimeMs: number | null;
   onToggleExpand: () => void;
   onTogglePenalty: (solveId: string, penalty: Exclude<Penalty, null>) => void;
   onDeleteSolve: (solveId: string) => void;
@@ -31,6 +35,7 @@ export function BottomSheet({
   stats,
   expanded,
   accentColor,
+  goalTimeMs,
   onToggleExpand,
   onTogglePenalty,
   onDeleteSolve,
@@ -40,6 +45,12 @@ export function BottomSheet({
   const latestSolve = solves[0] ?? null;
   const inspectedSolve =
     solves.find((s) => s.id === selectedSolveId) ?? null;
+
+  const ao5Target = useMemo(() => calculateAo5Target(solves), [solves]);
+  const goalProgress = useMemo(
+    () => calculateGoalProgress(solves, goalTimeMs),
+    [solves, goalTimeMs]
+  );
 
   const sparkline = useMemo(() => {
     const chronological = [...solves]
@@ -171,6 +182,27 @@ export function BottomSheet({
                   </button>
                 </div>
               </div>
+
+              {/* Phase Splits Breakdown if recorded */}
+              {inspectedSolve.splitsMs && inspectedSolve.splitsMs.length > 1 && (
+                <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
+                  {inspectedSolve.splitsMs.map((cumMs, idx) => {
+                    const prev =
+                      idx > 0 ? inspectedSolve.splitsMs![idx - 1] : 0;
+                    const dur = Math.max(0, cumMs - prev);
+                    const label = SPLIT_LABELS[idx] ?? `F${idx + 1}`;
+                    return (
+                      <span
+                        key={idx}
+                        className="px-1.5 py-0.5 rounded bg-white/[0.07] font-mono text-[10px] text-white/80"
+                      >
+                        {label} {formatTimeMs(dur)}
+                      </span>
+                    );
+                  })}
+                </div>
+              )}
+
               <p className="font-mono text-[11px] text-white/55 leading-snug">
                 {inspectedSolve.scramble}
               </p>
@@ -181,7 +213,7 @@ export function BottomSheet({
 
       {/* Tagda Timer Dual Bento Dock: [ TEMPOS ] on Left, [ STATS ] on Right */}
       <div className="grid grid-cols-12 gap-2.5">
-        {/* LEFT CARD: TEMPOS (Solves Table & Quick Penalty Footer) */}
+        {/* LEFT CARD: TEMPOS */}
         <div className="col-span-6 tagda-bento-card rounded-2xl p-3 flex flex-col justify-between">
           <div>
             <div className="flex items-center justify-between mb-1.5">
@@ -202,7 +234,6 @@ export function BottomSheet({
               <span className="text-right">AO5</span>
             </div>
 
-            {/* Clean Borderless Solve Rows with click feedback & accent bar */}
             <div
               className={`no-scrollbar overflow-y-auto mt-1 space-y-0.5 font-mono text-xs tabular-nums transition-all duration-200 ${
                 expanded ? 'max-h-44' : 'max-h-[104px]'
@@ -235,7 +266,9 @@ export function BottomSheet({
                       <span
                         style={{ backgroundColor: accentColor }}
                         className={`absolute left-0.5 top-1.5 bottom-1.5 w-[2px] rounded-full transition-transform duration-200 ${
-                          isSelected ? 'scale-y-100 opacity-100' : 'scale-y-0 opacity-0'
+                          isSelected
+                            ? 'scale-y-100 opacity-100'
+                            : 'scale-y-0 opacity-0'
                         }`}
                       />
                       <span className="flex items-center gap-1.5 pl-1">
@@ -261,7 +294,6 @@ export function BottomSheet({
             </div>
           </div>
 
-          {/* Minimalist Footer Actions (+2, DNF, Apagar) */}
           <div className="mt-2 pt-1.5 border-t border-white/[0.06] flex items-center justify-between text-[11px] font-mono">
             <button
               type="button"
@@ -302,7 +334,7 @@ export function BottomSheet({
           </div>
         </div>
 
-        {/* RIGHT CARD: STATS (Tagda 2×3 Soft Tiles + Sparkline) */}
+        {/* RIGHT CARD: STATS (2×3 Tiles + BPA/WPA + Session Goal + Sparkline) */}
         <div className="col-span-6 tagda-bento-card rounded-2xl p-3 flex flex-col justify-between">
           <div>
             <div className="flex items-center justify-between mb-1.5">
@@ -367,6 +399,46 @@ export function BottomSheet({
                 </div>
               </div>
             </div>
+
+            {/* BPA / WPA Prediction Ribbon */}
+            {ao5Target && (
+              <div
+                data-testid="bpa-wpa-ribbon"
+                className="mt-1.5 px-2 py-1 rounded-lg bg-white/[0.03] border border-white/[0.05] text-[9px] font-mono text-white/60 flex items-center justify-between gap-1"
+              >
+                <span>BPA {ao5Target.bpa}</span>
+                <span>WPA {ao5Target.wpa}</span>
+                {ao5Target.targetForPb && (
+                  <span style={{ color: accentColor }} className="font-bold">
+                    PB {ao5Target.targetForPb}
+                  </span>
+                )}
+              </div>
+            )}
+
+            {/* Session Goal Progress Bar */}
+            {goalProgress && (
+              <div
+                data-testid="goal-progress-bar"
+                className="mt-1.5 space-y-1"
+              >
+                <div className="flex items-center justify-between text-[9px] font-mono text-white/55">
+                  <span>Meta Sub-{Math.round(goalProgress.goalMs / 1000)}</span>
+                  <span style={{ color: accentColor }}>
+                    {goalProgress.pct}% ({goalProgress.metCount}/{goalProgress.validCount})
+                  </span>
+                </div>
+                <div className="h-1 w-full rounded-full bg-white/[0.08] overflow-hidden">
+                  <div
+                    style={{
+                      width: `${goalProgress.pct}%`,
+                      backgroundColor: accentColor,
+                    }}
+                    className="h-full rounded-full transition-all duration-300"
+                  />
+                </div>
+              </div>
+            )}
           </div>
 
           {/* Subtle Bottom Sparkline inside STATS Card */}

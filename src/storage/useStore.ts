@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import { Preferences } from '@capacitor/preferences';
-import { CubeEvent } from '../core/scramble';
+import { ALL_EVENTS, CubeEvent } from '../core/scramble';
 import { Penalty, SolveRecord } from '../core/stats';
 
 export const STORAGE_KEY = 'cubetimer_v2_state';
@@ -102,6 +102,13 @@ export interface AppearanceSettings {
   inspectionEnabled: boolean;
   zenMode: boolean;
   sheetExpanded: boolean;
+  hapticsEnabled: boolean;
+  soundEnabled: boolean;
+  keepAwake: boolean;
+  twoHandMode: boolean;
+  manualEntry: boolean;
+  splitsEnabled: boolean;
+  goalTimeMs: number | null;
 }
 
 export interface SessionData {
@@ -134,6 +141,11 @@ const DEFAULT_STATE: StoreState = {
     '2x2': '2x2-default',
     '4x4': '4x4-default',
     pyra: 'pyra-default',
+    '3x3oh': '3x3-default',
+    '5x5': '3x3-default',
+    skewb: '3x3-default',
+    mega: '3x3-default',
+    sq1: '3x3-default',
   },
   sessions: DEFAULT_SESSIONS,
   settings: {
@@ -143,10 +155,17 @@ const DEFAULT_STATE: StoreState = {
     inspectionEnabled: true,
     zenMode: false,
     sheetExpanded: false,
+    hapticsEnabled: true,
+    soundEnabled: true,
+    keepAwake: true,
+    twoHandMode: false,
+    manualEntry: false,
+    splitsEnabled: false,
+    goalTimeMs: null,
   },
 };
 
-const VALID_EVENTS: CubeEvent[] = ['3x3', '2x2', '4x4', 'pyra'];
+const VALID_EVENTS: CubeEvent[] = ALL_EVENTS;
 const VALID_THEMES: ThemeId[] = [
   'obsidian',
   'cyber',
@@ -269,6 +288,34 @@ function parseAndSanitizeState(raw: string | null): StoreState | null {
         typeof rawSettings.sheetExpanded === 'boolean'
           ? rawSettings.sheetExpanded
           : DEFAULT_STATE.settings.sheetExpanded,
+      hapticsEnabled:
+        typeof rawSettings.hapticsEnabled === 'boolean'
+          ? rawSettings.hapticsEnabled
+          : DEFAULT_STATE.settings.hapticsEnabled,
+      soundEnabled:
+        typeof rawSettings.soundEnabled === 'boolean'
+          ? rawSettings.soundEnabled
+          : DEFAULT_STATE.settings.soundEnabled,
+      keepAwake:
+        typeof rawSettings.keepAwake === 'boolean'
+          ? rawSettings.keepAwake
+          : DEFAULT_STATE.settings.keepAwake,
+      twoHandMode:
+        typeof rawSettings.twoHandMode === 'boolean'
+          ? rawSettings.twoHandMode
+          : DEFAULT_STATE.settings.twoHandMode,
+      manualEntry:
+        typeof rawSettings.manualEntry === 'boolean'
+          ? rawSettings.manualEntry
+          : DEFAULT_STATE.settings.manualEntry,
+      splitsEnabled:
+        typeof rawSettings.splitsEnabled === 'boolean'
+          ? rawSettings.splitsEnabled
+          : DEFAULT_STATE.settings.splitsEnabled,
+      goalTimeMs:
+        typeof rawSettings.goalTimeMs === 'number' && rawSettings.goalTimeMs > 0
+          ? rawSettings.goalTimeMs
+          : null,
     };
 
     return {
@@ -295,7 +342,6 @@ function loadInitialState(): StoreState {
 export function useStore() {
   const [state, setState] = useState<StoreState>(() => loadInitialState());
 
-  // On mount: request persistent storage & hydrate from native Android SharedPreferences if localStorage was empty
   useEffect(() => {
     try {
       navigator.storage?.persist?.();
@@ -322,7 +368,6 @@ export function useStore() {
     };
   }, []);
 
-  // Persist every change to both localStorage and native Android SharedPreferences (@capacitor/preferences)
   useEffect(() => {
     try {
       const serialized = JSON.stringify(state);
@@ -347,7 +392,6 @@ export function useStore() {
     [state.sessions, state.selectedEvent]
   );
 
-  // Changes the chosen cube for the active session
   const setEvent = useCallback((event: CubeEvent) => {
     setState((prev) => {
       const activeId = prev.activeSessionId;
@@ -365,7 +409,6 @@ export function useStore() {
     });
   }, []);
 
-  // Selects a session and adopts that session's chosen cube
   const selectSession = useCallback((sessionId: string) => {
     setState((prev) => {
       const target = prev.sessions.find((s) => s.id === sessionId);
@@ -382,7 +425,6 @@ export function useStore() {
     });
   }, []);
 
-  // Creates a new session bound to the user's chosen cube
   const createSession = useCallback((name: string, chosenEvent?: CubeEvent) => {
     const trimmed = name.trim();
     if (!trimmed) return;
@@ -411,7 +453,12 @@ export function useStore() {
   }, []);
 
   const addSolve = useCallback(
-    (timeMs: number, penalty: Penalty, scramble: string) => {
+    (
+      timeMs: number,
+      penalty: Penalty,
+      scramble: string,
+      splitsMs?: number[]
+    ) => {
       setState((prev) => {
         const activeId = prev.activeSessionId;
         const newSolve: SolveRecord = {
@@ -421,6 +468,7 @@ export function useStore() {
           penalty,
           scramble,
           createdAt: Date.now(),
+          ...(splitsMs && splitsMs.length > 1 ? { splitsMs } : {}),
         };
         return {
           ...prev,

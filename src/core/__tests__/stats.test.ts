@@ -4,6 +4,9 @@ import {
   getEffectiveTimeMs,
   calculateAoN,
   calculateSessionStats,
+  calculateAo5Target,
+  calculateGoalProgress,
+  parseManualTimeInput,
   SolveRecord,
 } from '../stats';
 
@@ -92,5 +95,44 @@ describe('WCA statistics and time formatting', () => {
     const stats = calculateSessionStats(solves);
     expect(stats.mo3).toBe('11.00');
     expect(stats.stdDev).toBe('±0.82');
+  });
+
+  it('parses manual time inputs in decimal, mm:ss.cc, and csTimer shorthand formats', () => {
+    expect(parseManualTimeInput('12.34')).toBe(12340);
+    expect(parseManualTimeInput('12,5')).toBe(12500);
+    expect(parseManualTimeInput('1234')).toBe(12340);
+    expect(parseManualTimeInput('1:05.42')).toBe(65420);
+    expect(parseManualTimeInput('10542')).toBe(65420);
+    expect(parseManualTimeInput('15')).toBe(15000);
+    expect(parseManualTimeInput('abc')).toBeNull();
+    expect(parseManualTimeInput('')).toBeNull();
+  });
+
+  it('calculates BPA, WPA, target time to beat Best Ao5, and session goal progress', () => {
+    const solves = [
+      makeSolve('5', 10000),
+      makeSolve('4', 11000),
+      makeSolve('3', 12000),
+      makeSolve('2', 9000),
+      makeSolve('1', 15000), // Ao5 = (10 + 11 + 12)/3 = 11.00
+    ];
+    // Recent 4 are: 9.00, 10.00, 11.00, 12.00
+    // BPA = (9 + 10 + 11)/3 = 10.00
+    // WPA = (10 + 11 + 12)/3 = 11.00
+    // Target to beat 11.00 (<= 10.99): 3 * 10.99 - 10 - 11 = 11.97
+    const target = calculateAo5Target(solves);
+    expect(target).not.toBeNull();
+    expect(target?.bpa).toBe('10.00');
+    expect(target?.wpa).toBe('11.00');
+    expect(target?.bestAo5).toBe('11.00');
+    expect(target?.targetForPb).toBe('≤ 11.97');
+
+    const goal = calculateGoalProgress(solves, 11000);
+    expect(goal).toEqual({
+      goalMs: 11000,
+      metCount: 3, // 9s, 10s, 11s
+      validCount: 5,
+      pct: 60,
+    });
   });
 });

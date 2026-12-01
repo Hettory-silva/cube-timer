@@ -1,4 +1,14 @@
-export type CubeEvent = '3x3' | '2x2' | '4x4' | 'pyra';
+export type CubeEvent =
+  | '3x3'
+  | '2x2'
+  | '4x4'
+  | 'pyra'
+  | '3x3oh'
+  | '5x5'
+  | 'skewb'
+  | 'mega'
+  | 'sq1';
+
 export type FaceColor = 'W' | 'Y' | 'G' | 'B' | 'R' | 'O';
 export type CubeFaceName = 'U' | 'D' | 'F' | 'B' | 'L' | 'R';
 
@@ -13,11 +23,50 @@ export type CubeNetState =
       faces: Record<'F' | 'L' | 'R' | 'D', FaceColor[]>;
     };
 
+export const ALL_EVENTS: CubeEvent[] = [
+  '3x3',
+  '2x2',
+  '4x4',
+  'pyra',
+  '3x3oh',
+  '5x5',
+  'skewb',
+  'mega',
+  'sq1',
+];
+
+export const PRIMARY_EVENTS: CubeEvent[] = ['3x3', '2x2', '4x4', 'pyra'];
+
+export const EXTRA_EVENTS: CubeEvent[] = [
+  '3x3oh',
+  '5x5',
+  'skewb',
+  'mega',
+  'sq1',
+];
+
 export const EVENT_LABELS: Record<CubeEvent, string> = {
   '3x3': '3x3x3',
   '2x2': '2x2x2',
   '4x4': '4x4x4',
   pyra: 'Pyraminx',
+  '3x3oh': '3x3 OH',
+  '5x5': '5x5x5',
+  skewb: 'Skewb',
+  mega: 'Megaminx',
+  sq1: 'Square-1',
+};
+
+export const SHORT_EVENT_LABELS: Record<CubeEvent, string> = {
+  '3x3': '3×3',
+  '2x2': '2×2',
+  '4x4': '4×4',
+  pyra: 'Pyra',
+  '3x3oh': 'OH',
+  '5x5': '5×5',
+  skewb: 'Skewb',
+  mega: 'Mega',
+  sq1: 'Sq-1',
 };
 
 const MODIFIERS = ['', "'", '2'] as const;
@@ -68,7 +117,57 @@ export function generateScramble(event: CubeEvent): string {
     return generateSequence(['U', 'R', 'F'], 10);
   }
   if (event === '4x4') {
-    return generateSequence(['U', 'D', 'F', 'B', 'L', 'R', 'Rw', 'Uw', 'Fw'], 40);
+    return generateSequence(
+      ['U', 'D', 'F', 'B', 'L', 'R', 'Rw', 'Uw', 'Fw'],
+      40
+    );
+  }
+  if (event === '5x5') {
+    return generateSequence(
+      ['U', 'D', 'F', 'B', 'L', 'R', 'Rw', 'Uw', 'Fw', 'Lw', 'Dw', 'Bw'],
+      50
+    );
+  }
+  if (event === 'skewb') {
+    const moves = ['R', 'L', 'U', 'B'];
+    const mods = ['', "'"] as const;
+    const seq: string[] = [];
+    let last = '';
+    while (seq.length < 9) {
+      const m = moves[Math.floor(Math.random() * moves.length)];
+      if (m === last) continue;
+      const mod = mods[Math.floor(Math.random() * mods.length)];
+      seq.push(`${m}${mod}`);
+      last = m;
+    }
+    return seq.join(' ');
+  }
+  if (event === 'mega') {
+    const rows: string[] = [];
+    for (let r = 0; r < 3; r++) {
+      const row: string[] = [];
+      for (let i = 0; i < 10; i++) {
+        const axis = i % 2 === 0 ? 'R' : 'D';
+        const dir = Math.random() < 0.5 ? '++' : '--';
+        row.push(`${axis}${dir}`);
+      }
+      row.push(Math.random() < 0.5 ? 'U' : "U'");
+      rows.push(row.join(' '));
+    }
+    return rows.join(' ');
+  }
+  if (event === 'sq1') {
+    const steps: string[] = [];
+    for (let i = 0; i < 11; i++) {
+      let top = 0;
+      let bottom = 0;
+      while (top === 0 && bottom === 0) {
+        top = Math.floor(Math.random() * 12) - 5;
+        bottom = Math.floor(Math.random() * 12) - 5;
+      }
+      steps.push(`(${top},${bottom})`);
+    }
+    return `${steps.join(' / ')} /`;
   }
   if (event === 'pyra') {
     const mainMoves = ['U', 'L', 'R', 'B'];
@@ -90,6 +189,7 @@ export function generateScramble(event: CubeEvent): string {
     }
     return seq.join(' ');
   }
+  // 3x3 and 3x3oh
   return generateSequence(['U', 'D', 'F', 'B', 'L', 'R'], 20);
 }
 

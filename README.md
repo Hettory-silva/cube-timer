@@ -32,7 +32,12 @@ Se você clonou este repositório em outro computador ou está continuando o des
 - **Inspeção de tempo já feito (`src/components/BottomSheet.tsx`):** Ao clicar em qualquer tempo da tabela `TEMPOS`, a linha ganha uma barra lateral na cor de destaque (`scale-y-100`), desliza levemente para a direita e abre o card animado (`animate-popover-spring` / `solve-inspector-drawer`) com o embaralhamento daquele solve e ações `+2`, `DNF`, `Repetir` e `Apagar`.
 
 ### 4. Persistência de Dados no Celular e Web
-- **Armazenamento duplo (`src/storage/useStore.ts`):** Todos os tempos, sessões vinculadas à modalidade do cubo (`3x3`, `2x2`, `4x4`, `pyra`) e configurações de aparência são salvos simultaneamente no `localStorage` e no armazenamento nativo do Android (`SharedPreferences`) via `@capacitor/preferences` (`STORAGE_KEY = 'cubetimer_v2_state'`).
+- **Armazenamento duplo (`src/storage/useStore.ts`):** Todos os tempos (incluindo splits por fase), sessões vinculadas à modalidade do cubo e configurações são salvos simultaneamente no `localStorage` e no armazenamento nativo do Android (`SharedPreferences`) via `@capacitor/preferences` (`STORAGE_KEY = 'cubetimer_v2_state'`).
+
+### 5. Recursos Avançados (Fases 1, 2 e 4 — Menu Unificado `⚙ Treino & Modos`)
+- **Sensação Física no Celular:** Vibração háptica (`android.permission.VIBRATE` + `navigator.vibrate`), avisos sonoros e de voz WCA (`8s`, `12s`, `+2`, `Pronto` via Web Audio API + `speechSynthesis`), Tela Sempre Ligada (`FLAG_KEEP_SCREEN_ON` no `MainActivity.java` + Screen Wake Lock API), **Modo 2 Mãos (Stackmat)** com detecção simultânea multi-touch e **Entrada Manual** (formatos `12.34`, `1234` ou `1:05.42`).
+- **Treino Inteligente:** Previsão **BPA / WPA** + tempo alvo para bater o recorde de Ao5 (`PB ≤ ...`), **Meta da Sessão** (`Sub-10` a `Sub-30` com barra de progresso), **Splits 4 Fases** (`Cruz → F2L → OLL → PLL`, exibidos ao vivo e no inspetor de cada solve) e **Treinador de Algoritmos (OLL / PLL / F2L)** com visualização 3D do caso e carregamento direto no cronômetro.
+- **Mais Cubos WCA & Duelo 1v1 Local:** Suporte 3D e scrambles para **`3×3`, `2×2`, `4×4`, `Pyraminx`, `3×3 OH`, `5×5`, `Skewb`, `Megaminx` e `Square-1`**, além do **Modo Duelo 1v1** em tela dividida (Jogador 1 rotacionado 180° no topo × Jogador 2 na base, mesmo embaralhamento, toque simultâneo independente e placar automático).
 
 ---
 

@@ -6,13 +6,37 @@ import {
 } from '../scramble';
 
 describe('scramble generator and 2D net simulator', () => {
-  it('defines labels for all 4 supported events', () => {
+  it('defines labels for all supported WCA events', () => {
     expect(EVENT_LABELS).toEqual({
       '3x3': '3x3x3',
       '2x2': '2x2x2',
       '4x4': '4x4x4',
       pyra: 'Pyraminx',
+      '3x3oh': '3x3 OH',
+      '5x5': '5x5x5',
+      skewb: 'Skewb',
+      mega: 'Megaminx',
+      sq1: 'Square-1',
     });
+  });
+
+  it('generates valid scrambles for extra WCA events (3x3oh, 5x5, skewb, mega, sq1)', () => {
+    expect(generateScramble('3x3oh').trim().split(/\s+/)).toHaveLength(20);
+    expect(generateScramble('5x5').trim().split(/\s+/)).toHaveLength(50);
+
+    const skewbTokens = generateScramble('skewb').trim().split(/\s+/);
+    expect(skewbTokens).toHaveLength(9);
+    for (const t of skewbTokens) {
+      expect(['R', 'L', 'U', 'B']).toContain(t[0]);
+    }
+
+    const mega = generateScramble('mega');
+    expect(mega).toContain('R');
+    expect(mega).toContain('D');
+
+    const sq1 = generateScramble('sq1');
+    expect(sq1).toContain('/');
+    expect(sq1).toMatch(/\(-?\d+,-?\d+\)/);
   });
 
   it('generates a 20-move 3x3 scramble with no consecutive same-face moves', () => {

@@ -241,4 +241,78 @@ describe('CubeTimer portrait UI (pt-BR)', () => {
       vi.useRealTimers();
     }
   });
+
+  it('supports Manual Entry, Session Goals, Extra WCA Puzzles, OLL/PLL Trainer, and 1v1 Local Duel', () => {
+    vi.useFakeTimers();
+    try {
+      render(<App />);
+
+      // Open unified Training & Modes drawer
+      const gearBtn = screen.getByTestId('training-drawer-trigger');
+      fireEvent.click(gearBtn);
+      expect(screen.getByTestId('training-drawer')).toHaveAttribute(
+        'data-open',
+        'true'
+      );
+
+      // Select extra WCA puzzle 5x5
+      fireEvent.click(screen.getByTestId('extra-event-5x5'));
+      expect(screen.getByTestId('scramble-preview')).toHaveAttribute(
+        'data-event',
+        '5x5'
+      );
+
+      // Enable Sub-15 goal and Manual Entry mode
+      fireEvent.click(gearBtn);
+      fireEvent.click(screen.getByTestId('goal-preset-Sub-15'));
+      fireEvent.click(screen.getByTestId('toggle-manualEntry'));
+
+      // Log a manual solve of 12.34s
+      const input = screen.getByTestId('manual-time-input');
+      fireEvent.change(input, { target: { value: '12.34' } });
+      fireEvent.click(screen.getByTestId('manual-time-submit'));
+
+      expect(screen.getByTestId('solve-row-1')).toHaveTextContent('12.34');
+      expect(screen.getByTestId('goal-progress-bar')).toHaveTextContent('100%');
+
+      // Open OLL/PLL/F2L Trainer modal and load an OLL case into timer
+      fireEvent.click(screen.getByTestId('open-trainer-btn'));
+      expect(screen.getByTestId('trainer-modal')).toBeInTheDocument();
+      fireEvent.click(screen.getByRole('button', { name: 'OLL' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Treinar no Timer' }));
+      expect(screen.queryByTestId('trainer-modal')).not.toBeInTheDocument();
+      expect(screen.getByText(/TREINO · OLL/i)).toBeInTheDocument();
+
+      // Open 1v1 Split-Screen Duel Mode and complete a round
+      fireEvent.click(gearBtn);
+      fireEvent.click(screen.getByTestId('open-duel-btn'));
+      expect(screen.getByTestId('duel-mode-overlay')).toBeInTheDocument();
+
+      const p1Zone = screen.getByTestId('duel-p1-zone');
+      const p2Zone = screen.getByTestId('duel-p2-zone');
+
+      // Both players hold 320ms to arm -> release to start
+      fireEvent.pointerDown(p1Zone);
+      fireEvent.pointerDown(p2Zone);
+      act(() => {
+        vi.advanceTimersByTime(320);
+      });
+      fireEvent.pointerUp(p1Zone);
+      fireEvent.pointerUp(p2Zone);
+
+      // P1 stops after 1000ms, P2 stops after 1500ms -> P1 wins 1 x 0
+      act(() => {
+        vi.advanceTimersByTime(1000);
+      });
+      fireEvent.pointerDown(p1Zone);
+      act(() => {
+        vi.advanceTimersByTime(500);
+      });
+      fireEvent.pointerDown(p2Zone);
+
+      expect(screen.getByTestId('duel-score')).toHaveTextContent('1 × 0');
+    } finally {
+      vi.useRealTimers();
+    }
+  });
 });

@@ -1,5 +1,5 @@
 import React, { useState, useCallback, useMemo } from 'react';
-import { CubeEvent, generateScramble } from './core/scramble';
+import { ALL_EVENTS, CubeEvent, generateScramble } from './core/scramble';
 import {
   calculateAoN,
   calculateSessionStats,
@@ -10,13 +10,24 @@ import {
 } from './core/stats';
 import { THEME_PRESETS, useStore } from './storage/useStore';
 import { useTimer } from './hooks/useTimer';
+import { useWakeLock } from './utils/feedback';
 import { TopBar } from './components/TopBar';
 import { RecordCelebration, TimerStage } from './components/TimerStage';
 import { BottomSheet } from './components/BottomSheet';
+import { TrainerModal } from './components/TrainerModal';
+import { DuelMode } from './components/DuelMode';
 
 interface ScrambleHistoryState {
   list: string[];
   index: number;
+}
+
+function buildInitialHistory(): Record<CubeEvent, ScrambleHistoryState> {
+  const map = {} as Record<CubeEvent, ScrambleHistoryState>;
+  for (const ev of ALL_EVENTS) {
+    map[ev] = { list: [generateScramble(ev)], index: 0 };
+  }
+  return map;
 }
 
 export default function App() {
@@ -33,24 +44,26 @@ export default function App() {
     updateSettings,
   } = useStore();
 
+  useWakeLock(state.settings.keepAwake);
+
   const [historyByEvent, setHistoryByEvent] = useState<
     Record<CubeEvent, ScrambleHistoryState>
-  >(() => ({
-    '3x3': { list: [generateScramble('3x3')], index: 0 },
-    '2x2': { list: [generateScramble('2x2')], index: 0 },
-    '4x4': { list: [generateScramble('4x4')], index: 0 },
-    pyra: { list: [generateScramble('pyra')], index: 0 },
-  }));
+  >(() => buildInitialHistory());
 
   const [celebration, setCelebration] = useState<RecordCelebration | null>(
     null
   );
+  const [trainerOpen, setTrainerOpen] = useState(false);
+  const [duelOpen, setDuelOpen] = useState(false);
+  const [trainerLabel, setTrainerLabel] = useState<string | null>(null);
 
-  const currentHistory = historyByEvent[state.selectedEvent];
+  const currentHistory =
+    historyByEvent[state.selectedEvent] ?? historyByEvent['3x3'];
   const scramble = currentHistory.list[currentHistory.index];
 
   const handleNextScramble = useCallback(
     (ev: CubeEvent = state.selectedEvent) => {
+      setTrainerLabel(null);
       setHistoryByEvent((prev) => {
         const entry = prev[ev];
         if (entry.index < entry.list.length - 1) {
@@ -71,6 +84,7 @@ export default function App() {
 
   const handlePrevScramble = useCallback(() => {
     const ev = state.selectedEvent;
+    setTrainerLabel(null);
     setHistoryByEvent((prev) => {
       const entry = prev[ev];
       if (entry.index <= 0) return prev;
@@ -82,8 +96,12 @@ export default function App() {
   }, [state.selectedEvent]);
 
   const handleLoadScramble = useCallback(
-    (customScramble: string) => {
-      const ev = state.selectedEvent;
+    (customScramble: string, label?: string) => {
+      const ev = label ? '3x3' : state.selectedEvent;
+      if (label && state.selectedEvent !== '3x3') {
+        setEvent('3x3');
+      }
+      setTrainerLabel(label ?? null);
       setHistoryByEvent((prev) => {
         const entry = prev[ev];
         const nextList = [...entry.list, customScramble];
@@ -93,11 +111,11 @@ export default function App() {
         };
       });
     },
-    [state.selectedEvent]
+    [setEvent, state.selectedEvent]
   );
 
   const handleSolveComplete = useCallback(
-    (timeMs: number, penalty: Penalty) => {
+    (timeMs: number, penalty: Penalty, splitsMs?: number[]) => {
       const existingSolves = activeSession.solves;
       const prevBestMs = existingSolves.reduce((min, s) => {
         const eff = getEffectiveTimeMs(s);
@@ -111,11 +129,11 @@ export default function App() {
         penalty,
         scramble,
         createdAt: Date.now(),
+        ...(splitsMs && splitsMs.length > 1 ? { splitsMs } : {}),
       };
       const newEffMs = getEffectiveTimeMs(newSolveTemp);
       const isSinglePb = Number.isFinite(newEffMs) && newEffMs < prevBestMs;
 
-      // Check if new Ao5 beats all prior Ao5 windows in this session
       let prevBestAo5 = Infinity;
       for (let i = 0; i <= existingSolves.length - 5; i++) {
         const ao = calculateAoN(existingSolves.slice(i), 5);
@@ -137,20 +155,32 @@ export default function App() {
         setCelebration(null);
       }
 
-      addSolve(timeMs, penalty, scramble);
+      addSolve(timeMs, penalty, scramble, splitsMs);
       handleNextScramble(state.selectedEvent);
     },
-    [activeSession.solves, addSolve, handleNextScramble, scramble, state.selectedEvent]
+    [
+      activeSession.solves,
+      addSolve,
+      handleNextScramble,
+      scramble,
+      state.selectedEvent,
+    ]
   );
 
   const timer = useTimer({
     inspectionEnabled: state.settings.inspectionEnabled,
+    hapticsEnabled: state.settings.hapticsEnabled,
+    soundEnabled: state.settings.soundEnabled,
+    twoHandMode: state.settings.twoHandMode,
+    splitCount: state.settings.splitsEnabled ? 4 : 1,
+    disabled: state.settings.manualEntry || trainerOpen || duelOpen,
     onSolveComplete: handleSolveComplete,
   });
 
   const handleSelectEvent = useCallback(
     (event: CubeEvent) => {
       setCelebration(null);
+      setTrainerLabel(null);
       setEvent(event);
       timer.resetToIdle();
     },
@@ -204,6 +234,8 @@ export default function App() {
         onSelectSession={handleSelectSession}
         onCreateSession={handleCreateSession}
         onUpdateSettings={updateSettings}
+        onOpenTrainer={() => setTrainerOpen(true)}
+        onOpenDuel={() => setDuelOpen(true)}
       />
 
       <TimerStage
@@ -218,18 +250,26 @@ export default function App() {
         inspectionRemainingSec={timer.inspectionRemainingSec}
         inspectionWarning={timer.inspectionWarning}
         lastPenalty={timer.lastPenalty}
+        activeTouchCount={timer.activeTouchCount}
+        currentSplits={timer.currentSplits}
         stats={stats}
         celebration={celebration}
         accentColor={state.settings.accentColor}
         glowEnabled={state.settings.glowEnabled}
         inspectionEnabled={state.settings.inspectionEnabled}
+        twoHandMode={state.settings.twoHandMode}
+        manualEntry={state.settings.manualEntry}
+        splitsEnabled={state.settings.splitsEnabled}
         zenMode={state.settings.zenMode}
+        trainerLabel={trainerLabel}
         onPrevScramble={handlePrevScramble}
         onNextScramble={() => handleNextScramble()}
         onPointerDown={timer.handlePointerDown}
         onPointerUp={timer.handlePointerUp}
         onPointerCancel={timer.handlePointerCancel}
         onCancelInspection={timer.cancelInspection}
+        onSubmitManualSolve={(ms, pen) => handleSolveComplete(ms, pen)}
+        onClearTrainerLabel={() => setTrainerLabel(null)}
       />
 
       {!state.settings.zenMode && (
@@ -238,14 +278,30 @@ export default function App() {
           stats={stats}
           expanded={state.settings.sheetExpanded}
           accentColor={state.settings.accentColor}
+          goalTimeMs={state.settings.goalTimeMs}
           onToggleExpand={() =>
             updateSettings({ sheetExpanded: !state.settings.sheetExpanded })
           }
           onTogglePenalty={togglePenalty}
           onDeleteSolve={deleteSolve}
-          onLoadScramble={handleLoadScramble}
+          onLoadScramble={(s) => handleLoadScramble(s)}
         />
       )}
+
+      <TrainerModal
+        open={trainerOpen}
+        accentColor={state.settings.accentColor}
+        onClose={() => setTrainerOpen(false)}
+        onLoadIntoTimer={(setup, label) => handleLoadScramble(setup, label)}
+      />
+
+      <DuelMode
+        open={duelOpen}
+        event={state.selectedEvent}
+        accentColor={state.settings.accentColor}
+        hapticsEnabled={state.settings.hapticsEnabled}
+        onClose={() => setDuelOpen(false)}
+      />
     </div>
   );
 }

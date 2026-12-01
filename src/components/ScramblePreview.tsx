@@ -12,6 +12,11 @@ const PUZZLE_ID_MAP: Record<CubeEvent, string> = {
   '2x2': '2x2x2',
   '4x4': '4x4x4',
   pyra: 'pyraminx',
+  '3x3oh': '3x3x3',
+  '5x5': '5x5x5',
+  skewb: 'skewb',
+  mega: 'megaminx',
+  sq1: 'square1',
 };
 
 export function ScramblePreview({
