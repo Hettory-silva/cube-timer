@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import {
   getCasesByCategory,
+  getYellowTopSetup,
   pickRandomTrainerCase,
   TrainerCase,
   TrainerCategory,
@@ -47,9 +48,14 @@ export function TrainerModal({
         el.setAttribute('back-view', 'none');
         el.setAttribute('control-panel', 'none');
         el.setAttribute('background', 'none');
+        el.setAttribute('camera-latitude', '38');
         el.setAttribute('tempo-scale', '0');
         el.setAttribute('alg', '');
-        el.setAttribute('experimental-setup-alg', currentCase.setup);
+        // z2 puts Yellow on top (U) and White on bottom (D) for standard CFOP OLL/PLL/F2L
+        el.setAttribute(
+          'experimental-setup-alg',
+          getYellowTopSetup(currentCase.setup)
+        );
         el.style.width = '144px';
         el.style.height = '144px';
         el.style.background = 'transparent';
@@ -135,13 +141,21 @@ export function TrainerModal({
 
         {/* Active Case Card */}
         <div className="tagda-scramble-box rounded-2xl p-3 space-y-2.5">
-          <div className="flex items-center justify-between">
-            <span className="text-sm font-bold text-white">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-sm font-bold text-white truncate">
               {currentCase.name}
             </span>
-            <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-white/[0.08] text-white/65">
-              {currentCase.group}
-            </span>
+            <div className="flex items-center gap-1.5 shrink-0">
+              <span
+                data-testid="yellow-top-badge"
+                className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-amber-300/15 border border-amber-300/35 text-amber-200"
+              >
+                Amarelo ↑
+              </span>
+              <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-white/[0.08] text-white/65">
+                {currentCase.group}
+              </span>
+            </div>
           </div>
 
           <div className="flex justify-center">

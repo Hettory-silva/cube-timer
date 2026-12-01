@@ -1,10 +1,12 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { CubeEvent } from '../core/scramble';
+import { getYellowTopSetup } from '../core/trainer';
 
 interface ScramblePreviewProps {
   event: CubeEvent;
   scramble: string;
   accentColor?: string;
+  yellowTop?: boolean;
 }
 
 const PUZZLE_ID_MAP: Record<CubeEvent, string> = {
@@ -23,7 +25,9 @@ export function ScramblePreview({
   event,
   scramble,
   accentColor = '#c4b5fd',
+  yellowTop = false,
 }: ScramblePreviewProps) {
+  const effectiveSetup = yellowTop ? getYellowTopSetup(scramble) : scramble;
   const [mode, setMode] = useState<'3d' | '2d'>('3d');
   const [rotation, setRotation] = useState<{ yaw: number; pitch: number }>({
     yaw: -36,
@@ -60,7 +64,7 @@ export function ScramblePreview({
         el.setAttribute('background', 'none');
         el.setAttribute('tempo-scale', '0');
         el.setAttribute('alg', '');
-        el.setAttribute('experimental-setup-alg', scramble);
+        el.setAttribute('experimental-setup-alg', effectiveSetup);
         el.style.width = '114px';
         el.style.height = '114px';
         el.style.background = 'transparent';
@@ -83,8 +87,8 @@ export function ScramblePreview({
     el.setAttribute('visualization', mode === '3d' ? '3D' : '2D');
     el.setAttribute('hint-facelets', 'floating');
     el.setAttribute('back-view', 'none');
-    el.setAttribute('experimental-setup-alg', scramble);
-  }, [event, scramble, mode]);
+    el.setAttribute('experimental-setup-alg', effectiveSetup);
+  }, [event, effectiveSetup, mode]);
 
   const handlePointerDown = (e: React.PointerEvent) => {
     e.stopPropagation();

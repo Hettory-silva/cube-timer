@@ -9,268 +9,88 @@ export interface TrainerCase {
   algorithm: string;
 }
 
+/**
+ * Computes the exact mathematical inverse of a cube algorithm
+ * so applying `setup` and then `algorithm` always returns to solved.
+ */
+export function invertAlgorithm(alg: string): string {
+  const tokens = alg.trim().split(/\s+/).filter(Boolean);
+  return tokens
+    .reverse()
+    .map((token) => {
+      if (token.endsWith('2')) return token;
+      if (token.endsWith("'")) return token.slice(0, -1);
+      return `${token}'`;
+    })
+    .join(' ');
+}
+
+/**
+ * Returns the <twisty-player> experimental-setup-alg with `z2` prepended
+ * so Yellow is on top (U face) and White is on bottom (D face) — standard CFOP orientation.
+ */
+export function getYellowTopSetup(setup: string): string {
+  const trimmed = setup.trim();
+  if (!trimmed) return 'z2';
+  if (/^z2(\s|$)/i.test(trimmed)) return trimmed;
+  return `z2 ${trimmed}`;
+}
+
+function makeCase(
+  id: string,
+  category: TrainerCategory,
+  name: string,
+  group: string,
+  algorithm: string
+): TrainerCase {
+  return {
+    id,
+    category,
+    name,
+    group,
+    setup: invertAlgorithm(algorithm),
+    algorithm,
+  };
+}
+
 export const TRAINER_CASES: TrainerCase[] = [
-  // --- PLL (Complete 21-case core + most popular) ---
-  {
-    id: 'pll-t',
-    category: 'PLL',
-    name: 'T-Perm',
-    group: 'Adjacente',
-    setup: "F R U' R' U' R U R' F' R U R' U' R' F R F'",
-    algorithm: "R U R' U' R' F R2 U' R' U' R U R' F'",
-  },
-  {
-    id: 'pll-jb',
-    category: 'PLL',
-    name: 'Jb-Perm',
-    group: 'Adjacente',
-    setup: "R U R' F' R U R' U' R' F R2 U' R' U'",
-    algorithm: "R U R' F' R U R' U' R' F R2 U' R' U'",
-  },
-  {
-    id: 'pll-ja',
-    category: 'PLL',
-    name: 'Ja-Perm',
-    group: 'Adjacente',
-    setup: "x R2 F R F' R U2 r' U r U2 x'",
-    algorithm: "R' U L' U2 R U' R' U2 R L",
-  },
-  {
-    id: 'pll-ua',
-    category: 'PLL',
-    name: 'Ua-Perm',
-    group: 'Arestas',
-    setup: "R U' R U R U R U' R' U' R2",
-    algorithm: "R2 U' R' U' R U R U R U' R",
-  },
-  {
-    id: 'pll-ub',
-    category: 'PLL',
-    name: 'Ub-Perm',
-    group: 'Arestas',
-    setup: "R2 U' R' U' R U R U R U' R",
-    algorithm: "R' U R' U' R' U' R' U R U R2",
-  },
-  {
-    id: 'pll-h',
-    category: 'PLL',
-    name: 'H-Perm',
-    group: 'Arestas',
-    setup: "M2 U M2 U2 M2 U M2",
-    algorithm: "M2 U M2 U2 M2 U M2",
-  },
-  {
-    id: 'pll-z',
-    category: 'PLL',
-    name: 'Z-Perm',
-    group: 'Arestas',
-    setup: "M2 U M2 U M' U2 M2 U2 M'",
-    algorithm: "M' U M2 U M2 U M' U2 M2",
-  },
-  {
-    id: 'pll-y',
-    category: 'PLL',
-    name: 'Y-Perm',
-    group: 'Diagonal',
-    setup: "F R U' R' U' R U R' F' R U R' U' R' F R F'",
-    algorithm: "F R U' R' U' R U R' F' R U R' U' R' F R F'",
-  },
-  {
-    id: 'pll-aa',
-    category: 'PLL',
-    name: 'Aa-Perm',
-    group: 'Cantos',
-    setup: "x R2 D2 R U R' D2 R U' R x'",
-    algorithm: "x R' U R' D2 R U' R' D2 R2 x'",
-  },
-  {
-    id: 'pll-ab',
-    category: 'PLL',
-    name: 'Ab-Perm',
-    group: 'Cantos',
-    setup: "x R' U R' D2 R U' R' D2 R2 x'",
-    algorithm: "x R2 D2 R U R' D2 R U' R x'",
-  },
-  {
-    id: 'pll-f',
-    category: 'PLL',
-    name: 'F-Perm',
-    group: 'Adjacente',
-    setup: "R' U' F' R U R' U' R' F R2 U' R' U' R U R' U R",
-    algorithm: "R' U' F' R U R' U' R' F R2 U' R' U' R U R' U R",
-  },
-  {
-    id: 'pll-ra',
-    category: 'PLL',
-    name: 'Ra-Perm',
-    group: 'Adjacente',
-    setup: "R U' R' U' R U R D R' U' R D' R' U2 R'",
-    algorithm: "R U' R' U' R U R D R' U' R D' R' U2 R'",
-  },
-  {
-    id: 'pll-rb',
-    category: 'PLL',
-    name: 'Rb-Perm',
-    group: 'Adjacente',
-    setup: "R' U2 R U2 R' F R U R' U' R' F' R2",
-    algorithm: "R' U2 R U2 R' F R U R' U' R' F' R2",
-  },
-  {
-    id: 'pll-v',
-    category: 'PLL',
-    name: 'V-Perm',
-    group: 'Diagonal',
-    setup: "R' U R' U' y R' F' R2 U' R' U R' F R F",
-    algorithm: "R' U R' U' y R' F' R2 U' R' U R' F R F",
-  },
-  {
-    id: 'pll-e',
-    category: 'PLL',
-    name: 'E-Perm',
-    group: 'Cantos',
-    setup: "x' R U' R' D R U R' D' R U R' D R U' R' D' x",
-    algorithm: "x' R U' R' D R U R' D' R U R' D R U' R' D' x",
-  },
+  // --- PLL (Yellow on Top - CFOP) ---
+  makeCase('pll-t', 'PLL', 'T-Perm', 'Adjacente', "R U R' U' R' F R2 U' R' U' R U R' F'"),
+  makeCase('pll-jb', 'PLL', 'Jb-Perm', 'Adjacente', "R U R' F' R U R' U' R' F R2 U' R' U'"),
+  makeCase('pll-ja', 'PLL', 'Ja-Perm', 'Adjacente', "R' U L' U2 R U' R' U2 R L"),
+  makeCase('pll-ua', 'PLL', 'Ua-Perm', 'Arestas', "R2 U' R' U' R U R U R U' R"),
+  makeCase('pll-ub', 'PLL', 'Ub-Perm', 'Arestas', "R' U R' U' R' U' R' U R U R2"),
+  makeCase('pll-h', 'PLL', 'H-Perm', 'Arestas', "M2 U M2 U2 M2 U M2"),
+  makeCase('pll-z', 'PLL', 'Z-Perm', 'Arestas', "M' U M2 U M2 U M' U2 M2"),
+  makeCase('pll-y', 'PLL', 'Y-Perm', 'Diagonal', "F R U' R' U' R U R' F' R U R' U' R' F R F'"),
+  makeCase('pll-aa', 'PLL', 'Aa-Perm', 'Cantos', "x R' U R' D2 R U' R' D2 R2 x'"),
+  makeCase('pll-ab', 'PLL', 'Ab-Perm', 'Cantos', "x R2 D2 R U R' D2 R U' R x'"),
+  makeCase('pll-f', 'PLL', 'F-Perm', 'Adjacente', "R' U' F' R U R' U' R' F R2 U' R' U' R U R' U R"),
+  makeCase('pll-ra', 'PLL', 'Ra-Perm', 'Adjacente', "R U' R' U' R U R D R' U' R D' R' U2 R'"),
+  makeCase('pll-rb', 'PLL', 'Rb-Perm', 'Adjacente', "R' U2 R U2 R' F R U R' U' R' F' R2"),
+  makeCase('pll-v', 'PLL', 'V-Perm', 'Diagonal', "R' U R' U' y R' F' R2 U' R' U R' F R F"),
+  makeCase('pll-e', 'PLL', 'E-Perm', 'Cantos', "x' R U' R' D R U R' D' R U R' D R U' R' D' x"),
 
-  // --- OLL (2-Look OLL + High-Value Full OLL) ---
-  {
-    id: 'oll-27',
-    category: 'OLL',
-    name: 'OLL 27 (Sune)',
-    group: '2-Look OCLL',
-    setup: "R U2 R' U' R U' R'",
-    algorithm: "R U R' U R U2 R'",
-  },
-  {
-    id: 'oll-26',
-    category: 'OLL',
-    name: 'OLL 26 (Antisune)',
-    group: '2-Look OCLL',
-    setup: "R U R' U R U2 R'",
-    algorithm: "R U2 R' U' R U' R'",
-  },
-  {
-    id: 'oll-21',
-    category: 'OLL',
-    name: 'OLL 21 (H / Cruz)',
-    group: '2-Look OCLL',
-    setup: "R U2 R' U' R U R' U' R U' R'",
-    algorithm: "R U2 R' U' R U R' U' R U' R'",
-  },
-  {
-    id: 'oll-22',
-    category: 'OLL',
-    name: 'OLL 22 (Pi)',
-    group: '2-Look OCLL',
-    setup: "R U2 R2 U' R2 U' R2 U2 R",
-    algorithm: "R U2 R2 U' R2 U' R2 U2 R",
-  },
-  {
-    id: 'oll-23',
-    category: 'OLL',
-    name: 'OLL 23 (Headlights)',
-    group: '2-Look OCLL',
-    setup: "R2 D' R U2 R' D R U2 R",
-    algorithm: "R2 D R' U2 R D' R' U2 R'",
-  },
-  {
-    id: 'oll-24',
-    category: 'OLL',
-    name: 'OLL 24 (Chameleon)',
-    group: '2-Look OCLL',
-    setup: "r U R' U' r' F R F'",
-    algorithm: "r U R' U' r' F R F'",
-  },
-  {
-    id: 'oll-25',
-    category: 'OLL',
-    name: 'OLL 25 (Bowtie)',
-    group: '2-Look OCLL',
-    setup: "F' r U R' U' r' F R",
-    algorithm: "F' r U R' U' r' F R",
-  },
-  {
-    id: 'oll-45',
-    category: 'OLL',
-    name: 'OLL 45 (T-Shape)',
-    group: 'Linha',
-    setup: "F U R U' R' F'",
-    algorithm: "F R U R' U' F'",
-  },
-  {
-    id: 'oll-33',
-    category: 'OLL',
-    name: 'OLL 33 (T-Key)',
-    group: 'T-Shape',
-    setup: "F R' F' R U R U' R'",
-    algorithm: "R U R' U' R' F R F'",
-  },
-  {
-    id: 'oll-37',
-    category: 'OLL',
-    name: 'OLL 37 (Peixe)',
-    group: 'Peixe',
-    setup: "F R' F' R U R U' R'",
-    algorithm: "F R U' R' U' R U R' F'",
-  },
-  {
-    id: 'oll-1',
-    category: 'OLL',
-    name: 'OLL 1 (Ponto)',
-    group: 'Ponto',
-    setup: "R U2 R2 F R F' U2 R' F R F'",
-    algorithm: "R U2 R2 F R F' U2 R' F R F'",
-  },
+  // --- OLL (Yellow on Top - 2-Look OCLL + Full OLL) ---
+  makeCase('oll-27', 'OLL', 'OLL 27 (Sune)', '2-Look OCLL', "R U R' U R U2 R'"),
+  makeCase('oll-26', 'OLL', 'OLL 26 (Antisune)', '2-Look OCLL', "R U2 R' U' R U' R'"),
+  makeCase('oll-21', 'OLL', 'OLL 21 (H / Cruz)', '2-Look OCLL', "R U2 R' U' R U R' U' R U' R'"),
+  makeCase('oll-22', 'OLL', 'OLL 22 (Pi)', '2-Look OCLL', "R U2 R2 U' R2 U' R2 U2 R"),
+  makeCase('oll-23', 'OLL', 'OLL 23 (Headlights)', '2-Look OCLL', "R2 D R' U2 R D' R' U2 R'"),
+  makeCase('oll-24', 'OLL', 'OLL 24 (Chameleon)', '2-Look OCLL', "r U R' U' r' F R F'"),
+  makeCase('oll-25', 'OLL', 'OLL 25 (Bowtie)', '2-Look OCLL', "F' r U R' U' r' F R"),
+  makeCase('oll-45', 'OLL', 'OLL 45 (T-Shape)', 'Linha', "F R U R' U' F'"),
+  makeCase('oll-33', 'OLL', 'OLL 33 (T-Key)', 'T-Shape', "R U R' U' R' F R F'"),
+  makeCase('oll-37', 'OLL', 'OLL 37 (Peixe)', 'Peixe', "F R U' R' U' R U R' F'"),
+  makeCase('oll-1', 'OLL', 'OLL 1 (Ponto)', 'Ponto', "R U2 R2 F R F' U2 R' F R F'"),
 
-  // --- F2L (Essential Inserts & Tricky Pairs) ---
-  {
-    id: 'f2l-1',
-    category: 'F2L',
-    name: 'F2L 1 (Inserção Básica)',
-    group: 'Básico',
-    setup: "R U' R' U",
-    algorithm: "U R U' R'",
-  },
-  {
-    id: 'f2l-2',
-    category: 'F2L',
-    name: 'F2L 2 (Sexy Insert)',
-    group: 'Básico',
-    setup: "F' U F",
-    algorithm: "U' F' U F",
-  },
-  {
-    id: 'f2l-3',
-    category: 'F2L',
-    name: 'F2L 3 (Branco no Topo)',
-    group: 'Topo',
-    setup: "R U R' U' R U R' U' R U R'",
-    algorithm: "R U2 R' U' R U R'",
-  },
-  {
-    id: 'f2l-4',
-    category: 'F2L',
-    name: 'F2L 4 (Par Separado)',
-    group: 'Separado',
-    setup: "R U R' U2 R U' R' U",
-    algorithm: "U' R U R' U2 R U' R'",
-  },
-  {
-    id: 'f2l-5',
-    category: 'F2L',
-    name: 'F2L 5 (Preso no Slot)',
-    group: 'Slot',
-    setup: "R U' R' U R U2 R' U R U' R'",
-    algorithm: "R U R' U' R U2 R' U' R U R'",
-  },
-  {
-    id: 'f2l-6',
-    category: 'F2L',
-    name: 'F2L 6 (Aresta Invertida)',
-    group: 'Slot',
-    setup: "R U R' U' F' U' F",
-    algorithm: "R U' R' U' F' U F",
-  },
+  // --- F2L (Yellow on Top, White Cross on Bottom) ---
+  makeCase('f2l-1', 'F2L', 'F2L 1 (Inserção Básica)', 'Básico', "U R U' R'"),
+  makeCase('f2l-2', 'F2L', 'F2L 2 (Sexy Insert)', 'Básico', "U' F' U F"),
+  makeCase('f2l-3', 'F2L', 'F2L 3 (Branco no Topo)', 'Topo', "R U2 R' U' R U R'"),
+  makeCase('f2l-4', 'F2L', 'F2L 4 (Par Separado)', 'Separado', "U' R U R' U2 R U' R'"),
+  makeCase('f2l-5', 'F2L', 'F2L 5 (Preso no Slot)', 'Slot', "R U R' U' R U2 R' U' R U R'"),
+  makeCase('f2l-6', 'F2L', 'F2L 6 (Aresta Invertida)', 'Slot', "R U' R' U' F' U F"),
 ];
 
 export function getCasesByCategory(category: TrainerCategory): TrainerCase[] {

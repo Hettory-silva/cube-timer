@@ -248,7 +248,11 @@ export function TimerStage({
       {/* Authentic Tagda Timer Scramble Box */}
       <div className="relative z-10">
         <div className="flex items-center justify-center gap-2 text-[10px] font-mono uppercase tracking-[0.26em] text-white/35 mb-1.5">
-          <span>{trainerLabel ? `TREINO · ${trainerLabel}` : 'SCRAMBLE'}</span>
+          <span>
+            {trainerLabel
+              ? `TREINO · ${trainerLabel} · AMARELO ↑`
+              : 'SCRAMBLE'}
+          </span>
           {trainerLabel && (
             <button
               type="button"
@@ -581,6 +585,7 @@ export function TimerStage({
             event={event}
             scramble={scramble}
             accentColor={accentColor}
+            yellowTop={Boolean(trainerLabel)}
           />
         </div>
       )}
