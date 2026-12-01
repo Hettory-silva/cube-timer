@@ -353,4 +353,47 @@ describe('CubeTimer portrait UI (pt-BR)', () => {
       'rgb(244, 114, 182)'
     );
   });
+
+  it('manages sessions via the Manage Sessions drawer (rename, clear solves, delete session with confirmation)', () => {
+    render(<App />);
+
+    // Add a manual solve to Principal so Clear Solves is enabled
+    fireEvent.click(screen.getByTestId('training-drawer-trigger'));
+    fireEvent.click(screen.getByTestId('toggle-manualEntry'));
+    fireEvent.change(screen.getByTestId('manual-time-input'), {
+      target: { value: '14.50' },
+    });
+    fireEvent.click(screen.getByTestId('manual-time-submit'));
+    expect(screen.getByTestId('solve-row-1')).toHaveTextContent('14.50');
+
+    // Open session dropdown -> click Gerenciar
+    fireEvent.click(screen.getByTestId('session-dropdown-trigger'));
+    fireEvent.click(screen.getByTestId('open-manage-sessions-btn'));
+    expect(screen.getByTestId('manage-sessions-drawer')).toHaveAttribute(
+      'data-open',
+      'true'
+    );
+
+    // Rename Principal -> Oficial 3x3
+    fireEvent.click(screen.getByTestId('rename-btn-3x3-default'));
+    fireEvent.change(screen.getByTestId('rename-input-3x3-default'), {
+      target: { value: 'Oficial 3x3' },
+    });
+    fireEvent.click(screen.getByTestId('rename-save-3x3-default'));
+    expect(screen.getByTestId('session-dropdown-trigger')).toHaveTextContent(
+      'Oficial 3x3'
+    );
+
+    // Clear solves with 2-step confirmation
+    fireEvent.click(screen.getByTestId('clear-btn-3x3-default'));
+    fireEvent.click(screen.getByTestId('confirm-clear-3x3-default'));
+    expect(screen.queryByTestId('solve-row-1')).not.toBeInTheDocument();
+
+    // Delete "Principal 2x2" with 2-step confirmation
+    fireEvent.click(screen.getByTestId('delete-session-btn-2x2-default'));
+    fireEvent.click(screen.getByTestId('confirm-delete-2x2-default'));
+    expect(
+      screen.queryByTestId('manage-session-row-2x2-default')
+    ).not.toBeInTheDocument();
+  });
 });

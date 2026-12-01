@@ -1,5 +1,14 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { SlidersHorizontal, Swords, GraduationCap } from 'lucide-react';
+import {
+  Check,
+  GraduationCap,
+  Pencil,
+  RotateCcw,
+  SlidersHorizontal,
+  Swords,
+  Trash2,
+  X,
+} from 'lucide-react';
 import {
   ALL_EVENTS,
   CubeEvent,
@@ -43,6 +52,9 @@ interface TopBarProps {
   onSelectEvent: (event: CubeEvent) => void;
   onSelectSession: (sessionId: string) => void;
   onCreateSession: (name: string, chosenEvent: CubeEvent) => void;
+  onRenameSession: (sessionId: string, newName: string) => void;
+  onClearSession: (sessionId: string) => void;
+  onDeleteSession: (sessionId: string) => void;
   onUpdateSettings: (partial: Partial<AppearanceSettings>) => void;
   onOpenTrainer: () => void;
   onOpenDuel: () => void;
@@ -56,6 +68,9 @@ export function TopBar({
   onSelectEvent,
   onSelectSession,
   onCreateSession,
+  onRenameSession,
+  onClearSession,
+  onDeleteSession,
   onUpdateSettings,
   onOpenTrainer,
   onOpenDuel,
@@ -63,10 +78,17 @@ export function TopBar({
   const [showAppearance, setShowAppearance] = useState(false);
   const [showTrainingDrawer, setShowTrainingDrawer] = useState(false);
   const [creatingSession, setCreatingSession] = useState(false);
+  const [managingSessions, setManagingSessions] = useState(false);
   const [sessionDropdownOpen, setSessionDropdownOpen] = useState(false);
   const [newSessionName, setNewSessionName] = useState('');
   const [newSessionEvent, setNewSessionEvent] =
     useState<CubeEvent>(selectedEvent);
+  const [renamingId, setRenamingId] = useState<string | null>(null);
+  const [renameDraft, setRenameDraft] = useState('');
+  const [confirmAction, setConfirmAction] = useState<{
+    id: string;
+    type: 'clear' | 'delete';
+  } | null>(null);
 
   const dropdownRef = useRef<HTMLDivElement | null>(null);
   const accent = settings.accentColor;
@@ -98,19 +120,41 @@ export function TopBar({
     setSessionDropdownOpen(false);
     setShowAppearance(false);
     setShowTrainingDrawer(false);
+    setManagingSessions(false);
     setCreatingSession((v) => !v);
+  };
+
+  const handleOpenManageSessions = () => {
+    setSessionDropdownOpen(false);
+    setShowAppearance(false);
+    setShowTrainingDrawer(false);
+    setCreatingSession(false);
+    setRenamingId(null);
+    setConfirmAction(null);
+    setManagingSessions((v) => !v);
   };
 
   const handleToggleAppearance = () => {
     setCreatingSession(false);
+    setManagingSessions(false);
     setShowTrainingDrawer(false);
     setShowAppearance((v) => !v);
   };
 
   const handleToggleTraining = () => {
     setCreatingSession(false);
+    setManagingSessions(false);
     setShowAppearance(false);
     setShowTrainingDrawer((v) => !v);
+  };
+
+  const handleRenameSubmit = (e: React.FormEvent, sessionId: string) => {
+    e.preventDefault();
+    if (renameDraft.trim()) {
+      onRenameSession(sessionId, renameDraft.trim());
+    }
+    setRenamingId(null);
+    setRenameDraft('');
   };
 
   const handleCreateSubmit = (e: React.FormEvent) => {
@@ -296,14 +340,24 @@ export function TopBar({
                   );
                 })}
               </div>
-              <div className="mt-1 pt-1 border-t border-white/[0.07]">
+              <div className="mt-1 pt-1 border-t border-white/[0.07] grid grid-cols-2 gap-1">
                 <button
                   type="button"
                   aria-label="Nova sessão"
                   onClick={handleOpenCreateSession}
-                  className="tap-row w-full px-2.5 py-1.5 rounded-xl text-left text-[11px] font-medium text-white/60 hover:text-white hover:bg-white/[0.06] transition"
+                  className="tap-row px-2 py-1.5 rounded-xl text-left text-[11px] font-medium text-white/65 hover:text-white hover:bg-white/[0.06] transition"
                 >
-                  + Nova sessão...
+                  + Nova
+                </button>
+                <button
+                  type="button"
+                  data-testid="open-manage-sessions-btn"
+                  aria-label="Gerenciar sessões"
+                  onClick={handleOpenManageSessions}
+                  style={{ color: accent }}
+                  className="tap-row px-2 py-1.5 rounded-xl text-right text-[11px] font-semibold hover:bg-white/[0.06] transition"
+                >
+                  Gerenciar
                 </button>
               </div>
             </div>
@@ -565,6 +619,195 @@ export function TopBar({
                   );
                 })}
               </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Smooth Accordion Manage Sessions Drawer (Rename, Clear Solves, Delete) */}
+      <div
+        data-testid="manage-sessions-drawer"
+        data-open={managingSessions ? 'true' : 'false'}
+        className={`grid transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+          managingSessions
+            ? 'grid-rows-[1fr] opacity-100 translate-y-0 mt-2 pointer-events-auto'
+            : 'grid-rows-[0fr] opacity-0 -translate-y-1.5 mt-0 pointer-events-none'
+        }`}
+      >
+        <div className="overflow-hidden">
+          <div className="theme-menu-panel p-3 rounded-2xl space-y-2 text-xs">
+            <div className="flex items-center justify-between">
+              <span className="text-[10px] font-mono uppercase tracking-[0.14em] text-white/45">
+                Gerenciar Sessões ({sessions.length})
+              </span>
+              <button
+                type="button"
+                aria-label="Fechar gestão de sessões"
+                onClick={() => setManagingSessions(false)}
+                className="tap-press p-1 rounded-full text-white/50 hover:text-white"
+              >
+                <X size={13} />
+              </button>
+            </div>
+
+            <div className="max-h-52 overflow-y-auto no-scrollbar space-y-1.5">
+              {sessions.map((s) => {
+                const isCurrent = s.id === activeSession.id;
+                const isRenaming = renamingId === s.id;
+                const isConfirming = confirmAction?.id === s.id;
+                const canDelete = sessions.length > 1;
+
+                return (
+                  <div
+                    key={s.id}
+                    data-testid={`manage-session-row-${s.id}`}
+                    style={
+                      isCurrent
+                        ? {
+                            borderColor: `${accent}55`,
+                            backgroundColor: `${accent}14`,
+                          }
+                        : undefined
+                    }
+                    className="rounded-xl border border-white/[0.08] bg-white/[0.03] px-2.5 py-2 space-y-1.5"
+                  >
+                    {isRenaming ? (
+                      <form
+                        onSubmit={(e) => handleRenameSubmit(e, s.id)}
+                        className="flex items-center gap-1.5"
+                      >
+                        <input
+                          type="text"
+                          data-testid={`rename-input-${s.id}`}
+                          value={renameDraft}
+                          onChange={(e) => setRenameDraft(e.target.value)}
+                          autoFocus
+                          className="flex-1 bg-white/[0.08] border border-white/20 rounded-lg px-2 py-1 text-xs text-white focus:outline-none"
+                        />
+                        <button
+                          type="submit"
+                          data-testid={`rename-save-${s.id}`}
+                          aria-label="Salvar novo nome"
+                          style={{ backgroundColor: accent }}
+                          className="tap-press p-1.5 rounded-lg text-slate-950"
+                        >
+                          <Check size={12} strokeWidth={2.5} />
+                        </button>
+                        <button
+                          type="button"
+                          aria-label="Cancelar renomeação"
+                          onClick={() => setRenamingId(null)}
+                          className="tap-press p-1.5 rounded-lg bg-white/[0.08] text-white/70"
+                        >
+                          <X size={12} />
+                        </button>
+                      </form>
+                    ) : isConfirming ? (
+                      <div className="flex items-center justify-between gap-2 text-[11px]">
+                        <span className="text-amber-200 font-medium truncate">
+                          {confirmAction.type === 'clear'
+                            ? `Zerar ${s.solves.length} tempos?`
+                            : `Excluir "${s.name}"?`}
+                        </span>
+                        <div className="flex items-center gap-1 shrink-0">
+                          <button
+                            type="button"
+                            data-testid={`confirm-${confirmAction.type}-${s.id}`}
+                            onClick={() => {
+                              if (confirmAction.type === 'clear') {
+                                onClearSession(s.id);
+                              } else {
+                                onDeleteSession(s.id);
+                              }
+                              setConfirmAction(null);
+                            }}
+                            className="tap-press px-2.5 py-1 rounded-lg bg-red-500/80 text-white font-bold"
+                          >
+                            Sim
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setConfirmAction(null)}
+                            className="tap-press px-2 py-1 rounded-lg bg-white/[0.08] text-white/75"
+                          >
+                            Não
+                          </button>
+                        </div>
+                      </div>
+                    ) : (
+                      <div className="flex items-center justify-between gap-2">
+                        <button
+                          type="button"
+                          onClick={() => onSelectSession(s.id)}
+                          className="flex items-center gap-2 min-w-0 text-left flex-1"
+                        >
+                          <span
+                            style={{
+                              backgroundColor: isCurrent
+                                ? accent
+                                : 'transparent',
+                            }}
+                            className={`w-1.5 h-1.5 rounded-full shrink-0 ${
+                              isCurrent ? 'opacity-100' : 'opacity-0'
+                            }`}
+                          />
+                          <span className="truncate font-semibold text-white/90">
+                            {s.name}
+                          </span>
+                          <span className="font-mono text-[10px] text-white/45 shrink-0">
+                            {SHORT_EVENT_LABELS[s.event]} · {s.solves.length}
+                          </span>
+                        </button>
+
+                        <div className="flex items-center gap-1 shrink-0">
+                          <button
+                            type="button"
+                            data-testid={`rename-btn-${s.id}`}
+                            title="Renomear sessão"
+                            aria-label={`Renomear ${s.name}`}
+                            onClick={() => {
+                              setConfirmAction(null);
+                              setRenamingId(s.id);
+                              setRenameDraft(s.name);
+                            }}
+                            className="tap-press p-1.5 rounded-lg bg-white/[0.05] hover:bg-white/[0.12] text-white/70 hover:text-white"
+                          >
+                            <Pencil size={12} />
+                          </button>
+                          <button
+                            type="button"
+                            data-testid={`clear-btn-${s.id}`}
+                            disabled={s.solves.length === 0}
+                            title="Zerar tempos da sessão"
+                            aria-label={`Zerar tempos de ${s.name}`}
+                            onClick={() => {
+                              setRenamingId(null);
+                              setConfirmAction({ id: s.id, type: 'clear' });
+                            }}
+                            className="tap-press p-1.5 rounded-lg bg-white/[0.05] hover:bg-amber-400/20 text-white/70 hover:text-amber-200 disabled:opacity-25 disabled:pointer-events-none"
+                          >
+                            <RotateCcw size={12} />
+                          </button>
+                          <button
+                            type="button"
+                            data-testid={`delete-session-btn-${s.id}`}
+                            disabled={!canDelete}
+                            title="Excluir sessão"
+                            aria-label={`Excluir ${s.name}`}
+                            onClick={() => {
+                              setRenamingId(null);
+                              setConfirmAction({ id: s.id, type: 'delete' });
+                            }}
+                            className="tap-press p-1.5 rounded-lg bg-white/[0.05] hover:bg-red-400/20 text-white/70 hover:text-red-300 disabled:opacity-25 disabled:pointer-events-none"
+                          >
+                            <Trash2 size={12} />
+                          </button>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
             </div>
           </div>
         </div>

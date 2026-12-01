@@ -84,4 +84,46 @@ describe('useStore localStorage persistence', () => {
     expect(result.current.activeSession.event).toBe('2x2');
     expect(result.current.state.selectedEvent).toBe('2x2');
   });
+
+  it('renames, clears solves of, and deletes sessions safely without deleting the last session', () => {
+    const { result } = renderHook(() => useStore());
+
+    // Add solves and rename active session
+    act(() => {
+      result.current.addSolve(10100, null, "R U R'");
+      result.current.addSolve(12300, null, "F R U'");
+      result.current.renameSession('3x3-default', 'Campeonato 3x3');
+    });
+    expect(result.current.activeSession.name).toBe('Campeonato 3x3');
+    expect(result.current.activeSession.solves).toHaveLength(2);
+
+    // Clear all solves in the session
+    act(() => {
+      result.current.clearSessionSolves('3x3-default');
+    });
+    expect(result.current.activeSession.solves).toHaveLength(0);
+
+    // Delete the active session -> falls back to the first remaining session
+    const initialCount = result.current.allSessions.length;
+    act(() => {
+      result.current.deleteSession('3x3-default');
+    });
+    expect(result.current.allSessions).toHaveLength(initialCount - 1);
+    expect(result.current.activeSession.id).not.toBe('3x3-default');
+
+    // Deleting down to the last remaining session must keep at least 1 session
+    while (result.current.allSessions.length > 1) {
+      const targetId = result.current.allSessions[0].id;
+      act(() => {
+        result.current.deleteSession(targetId);
+      });
+    }
+    expect(result.current.allSessions).toHaveLength(1);
+    const lastId = result.current.allSessions[0].id;
+    act(() => {
+      result.current.deleteSession(lastId);
+    });
+    expect(result.current.allSessions).toHaveLength(1);
+    expect(result.current.activeSession.id).toBe(lastId);
+  });
 });

@@ -39,6 +39,9 @@ export default function App() {
     setEvent,
     selectSession,
     createSession,
+    renameSession,
+    clearSessionSolves,
+    deleteSession,
     addSolve,
     togglePenalty,
     deleteSolve,
@@ -207,6 +210,28 @@ export default function App() {
     [createSession, timer]
   );
 
+  const handleClearSession = useCallback(
+    (sessionId: string) => {
+      if (sessionId === activeSession.id) {
+        setCelebration(null);
+        timer.resetToIdle();
+      }
+      clearSessionSolves(sessionId);
+    },
+    [activeSession.id, clearSessionSolves, timer]
+  );
+
+  const handleDeleteSession = useCallback(
+    (sessionId: string) => {
+      if (sessionId === activeSession.id) {
+        setCelebration(null);
+        timer.resetToIdle();
+      }
+      deleteSession(sessionId);
+    },
+    [activeSession.id, deleteSession, timer]
+  );
+
   const stats = useMemo(
     () => calculateSessionStats(activeSession.solves),
     [activeSession.solves]
@@ -264,6 +289,9 @@ export default function App() {
         onSelectEvent={handleSelectEvent}
         onSelectSession={handleSelectSession}
         onCreateSession={handleCreateSession}
+        onRenameSession={renameSession}
+        onClearSession={handleClearSession}
+        onDeleteSession={handleDeleteSession}
         onUpdateSettings={updateSettings}
         onOpenTrainer={() => setTrainerOpen(true)}
         onOpenDuel={() => setDuelOpen(true)}

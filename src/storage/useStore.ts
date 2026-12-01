@@ -485,6 +485,56 @@ export function useStore() {
     });
   }, []);
 
+  const renameSession = useCallback((sessionId: string, newName: string) => {
+    const trimmed = newName.trim();
+    if (!trimmed) return;
+    setState((prev) => ({
+      ...prev,
+      sessions: prev.sessions.map((s) =>
+        s.id === sessionId ? { ...s, name: trimmed } : s
+      ),
+    }));
+  }, []);
+
+  const clearSessionSolves = useCallback((sessionId: string) => {
+    setState((prev) => ({
+      ...prev,
+      sessions: prev.sessions.map((s) =>
+        s.id === sessionId ? { ...s, solves: [] } : s
+      ),
+    }));
+  }, []);
+
+  const deleteSession = useCallback((sessionId: string) => {
+    setState((prev) => {
+      if (prev.sessions.length <= 1) return prev;
+      const remaining = prev.sessions.filter((s) => s.id !== sessionId);
+      if (remaining.length === prev.sessions.length) return prev;
+
+      const nextActive =
+        prev.activeSessionId === sessionId
+          ? remaining[0]
+          : remaining.find((s) => s.id === prev.activeSessionId) || remaining[0];
+
+      const nextActiveByEvent = { ...prev.activeSessionByEvent };
+      for (const ev of VALID_EVENTS) {
+        if (nextActiveByEvent[ev] === sessionId) {
+          nextActiveByEvent[ev] = (
+            remaining.find((s) => s.event === ev) || nextActive
+          ).id;
+        }
+      }
+
+      return {
+        ...prev,
+        sessions: remaining,
+        activeSessionId: nextActive.id,
+        selectedEvent: nextActive.event,
+        activeSessionByEvent: nextActiveByEvent,
+      };
+    });
+  }, []);
+
   const addSolve = useCallback(
     (
       timeMs: number,
@@ -598,6 +648,9 @@ export function useStore() {
     setEvent,
     selectSession,
     createSession,
+    renameSession,
+    clearSessionSolves,
+    deleteSession,
     addSolve,
     togglePenalty,
     deleteSolve,
