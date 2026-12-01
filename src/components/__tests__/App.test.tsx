@@ -275,10 +275,19 @@ describe('CubeTimer portrait UI (pt-BR)', () => {
       expect(screen.getByTestId('solve-row-1')).toHaveTextContent('12.34');
       expect(screen.getByTestId('goal-progress-bar')).toHaveTextContent('100%');
 
-      // Open OLL/PLL/F2L Trainer modal and load an OLL case into timer
+      // Open OLL/PLL/F2L Trainer modal, save a custom alg, and load an OLL case into timer
       fireEvent.click(screen.getByTestId('open-trainer-btn'));
       expect(screen.getByTestId('trainer-modal')).toBeInTheDocument();
-      fireEvent.click(screen.getByRole('button', { name: 'OLL' }));
+      fireEvent.click(screen.getByTestId('edit-alg-btn'));
+      fireEvent.change(screen.getByTestId('custom-alg-input'), {
+        target: { value: "M2 U M U2 M' U M2" },
+      });
+      fireEvent.click(screen.getByTestId('save-custom-alg-btn'));
+      expect(screen.getByTestId('trainer-active-alg')).toHaveTextContent(
+        "M2 U M U2 M' U M2"
+      );
+
+      fireEvent.click(screen.getByRole('button', { name: /^OLL \(57\)$/i }));
       fireEvent.click(screen.getByRole('button', { name: 'Treinar no Timer' }));
       expect(screen.queryByTestId('trainer-modal')).not.toBeInTheDocument();
       expect(screen.getByText(/TREINO · OLL/i)).toBeInTheDocument();

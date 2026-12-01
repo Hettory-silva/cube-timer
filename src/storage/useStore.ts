@@ -124,6 +124,7 @@ export interface StoreState {
   activeSessionByEvent: Record<CubeEvent, string>;
   sessions: SessionData[];
   settings: AppearanceSettings;
+  customAlgorithms?: Record<string, string>;
 }
 
 const DEFAULT_SESSIONS: SessionData[] = [
@@ -163,6 +164,7 @@ const DEFAULT_STATE: StoreState = {
     splitsEnabled: false,
     goalTimeMs: null,
   },
+  customAlgorithms: {},
 };
 
 const VALID_EVENTS: CubeEvent[] = ALL_EVENTS;
@@ -318,12 +320,23 @@ function parseAndSanitizeState(raw: string | null): StoreState | null {
           : null,
     };
 
+    const rawCustomAlgs = isPlainObject(parsed.customAlgorithms)
+      ? parsed.customAlgorithms
+      : {};
+    const customAlgorithms: Record<string, string> = {};
+    for (const [k, v] of Object.entries(rawCustomAlgs)) {
+      if (typeof v === 'string' && v.trim()) {
+        customAlgorithms[k] = v.trim();
+      }
+    }
+
     return {
       selectedEvent,
       activeSessionId: activeSess.id,
       activeSessionByEvent,
       sessions: validSessions,
       settings,
+      customAlgorithms,
     };
   } catch {
     return null;
@@ -538,11 +551,30 @@ export function useStore() {
     []
   );
 
+  const setCustomAlgorithm = useCallback(
+    (caseId: string, algorithm: string | null) => {
+      setState((prev) => {
+        const nextMap = { ...(prev.customAlgorithms || {}) };
+        if (algorithm && algorithm.trim()) {
+          nextMap[caseId] = algorithm.trim();
+        } else {
+          delete nextMap[caseId];
+        }
+        return {
+          ...prev,
+          customAlgorithms: nextMap,
+        };
+      });
+    },
+    []
+  );
+
   return {
     state,
     activeSession,
     allSessions: state.sessions,
     currentEventSessions,
+    customAlgorithms: state.customAlgorithms || {},
     setEvent,
     selectSession,
     createSession,
@@ -550,5 +582,6 @@ export function useStore() {
     togglePenalty,
     deleteSolve,
     updateSettings,
+    setCustomAlgorithm,
   };
 }

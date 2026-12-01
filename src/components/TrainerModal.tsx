@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import {
   getCasesByCategory,
+  getGroupsByCategory,
   getYellowTopSetup,
   pickRandomTrainerCase,
   TrainerCase,
@@ -10,6 +11,8 @@ import {
 interface TrainerModalProps {
   open: boolean;
   accentColor: string;
+  customAlgorithms: Record<string, string>;
+  onSaveCustomAlgorithm: (caseId: string, algorithm: string | null) => void;
   onClose: () => void;
   onLoadIntoTimer: (setupScramble: string, label: string) => void;
 }
@@ -19,14 +22,19 @@ const CATEGORIES: TrainerCategory[] = ['OLL', 'PLL', 'F2L'];
 export function TrainerModal({
   open,
   accentColor,
+  customAlgorithms,
+  onSaveCustomAlgorithm,
   onClose,
   onLoadIntoTimer,
 }: TrainerModalProps) {
   const [category, setCategory] = useState<TrainerCategory>('PLL');
+  const [selectedGroup, setSelectedGroup] = useState<string | null>(null);
   const [currentCase, setCurrentCase] = useState<TrainerCase>(() =>
     getCasesByCategory('PLL')[0]
   );
   const [showAlgorithm, setShowAlgorithm] = useState(true);
+  const [editingAlg, setEditingAlg] = useState(false);
+  const [algDraft, setAlgDraft] = useState('');
   const cubeHolderRef = useRef<HTMLDivElement | null>(null);
 
   const isJsdom =
@@ -56,8 +64,8 @@ export function TrainerModal({
           'experimental-setup-alg',
           getYellowTopSetup(currentCase.setup)
         );
-        el.style.width = '144px';
-        el.style.height = '144px';
+        el.style.width = '136px';
+        el.style.height = '136px';
         el.style.background = 'transparent';
         cubeHolderRef.current.appendChild(el);
       })
@@ -72,31 +80,70 @@ export function TrainerModal({
 
   if (!open) return null;
 
-  const casesInCat = getCasesByCategory(category);
+  const groups = getGroupsByCategory(category);
+  const allCasesInCat = getCasesByCategory(category);
+  const visibleCases = selectedGroup
+    ? allCasesInCat.filter((c) => c.group === selectedGroup)
+    : allCasesInCat;
+
+  const customAlg = customAlgorithms[currentCase.id];
+  const displayedAlgorithm = customAlg || currentCase.algorithm;
 
   const handleSelectCategory = (cat: TrainerCategory) => {
     setCategory(cat);
+    setSelectedGroup(null);
+    setEditingAlg(false);
     setCurrentCase(getCasesByCategory(cat)[0]);
   };
 
+  const handleSelectGroup = (grp: string | null) => {
+    setSelectedGroup(grp);
+    setEditingAlg(false);
+    const list = grp
+      ? allCasesInCat.filter((c) => c.group === grp)
+      : allCasesInCat;
+    if (list.length > 0 && !list.some((c) => c.id === currentCase.id)) {
+      setCurrentCase(list[0]);
+    }
+  };
+
   const handleNextRandom = () => {
-    setCurrentCase((prev) => pickRandomTrainerCase(category, prev.id));
+    setEditingAlg(false);
+    setCurrentCase((prev) =>
+      pickRandomTrainerCase(category, prev.id, selectedGroup)
+    );
+  };
+
+  const handleStartEditAlg = () => {
+    setAlgDraft(displayedAlgorithm);
+    setEditingAlg(true);
+  };
+
+  const handleSaveAlg = (e: React.FormEvent) => {
+    e.preventDefault();
+    const trimmed = algDraft.trim();
+    if (!trimmed || trimmed === currentCase.algorithm) {
+      onSaveCustomAlgorithm(currentCase.id, null);
+    } else {
+      onSaveCustomAlgorithm(currentCase.id, trimmed);
+    }
+    setEditingAlg(false);
   };
 
   return (
     <div
       data-testid="trainer-modal"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-md p-4 animate-popover-spring"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-md p-3.5 animate-popover-spring"
     >
-      <div className="w-full max-w-sm tagda-bento-card rounded-3xl p-4 space-y-3 border border-white/[0.14] text-white max-h-[88dvh] flex flex-col">
+      <div className="w-full max-w-sm tagda-bento-card rounded-3xl p-4 space-y-2.5 border border-white/[0.14] text-white max-h-[90dvh] flex flex-col">
         {/* Header */}
         <div className="flex items-center justify-between">
           <div>
             <div className="text-[10px] font-mono uppercase tracking-[0.2em] text-white/45">
-              TREINADOR 3×3
+              SPEEDCUBEDB · J PERM
             </div>
             <h2 className="text-sm font-semibold text-white">
-              OLL · PLL · F2L
+              Treinador CFOP Completo (119 casos)
             </h2>
           </div>
           <button
@@ -109,10 +156,11 @@ export function TrainerModal({
           </button>
         </div>
 
-        {/* Category Switch */}
+        {/* Category Switch with Counts */}
         <div className="grid grid-cols-3 gap-1 p-1 rounded-full bg-slate-950/50 border border-white/[0.08]">
           {CATEGORIES.map((cat) => {
             const active = category === cat;
+            const count = getCasesByCategory(cat).length;
             return (
               <button
                 key={cat}
@@ -127,25 +175,57 @@ export function TrainerModal({
                       }
                     : undefined
                 }
-                className={`tap-press py-1 rounded-full text-xs font-mono font-bold border transition ${
+                className={`tap-press py-1 rounded-full text-[11px] font-mono font-bold border transition ${
                   active
                     ? ''
                     : 'border-transparent text-white/50 hover:text-white'
                 }`}
               >
-                {cat}
+                {cat} ({count})
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Horizontal Scrollable Group Filter Pills */}
+        <div className="flex items-center gap-1 overflow-x-auto no-scrollbar pb-0.5">
+          <button
+            type="button"
+            onClick={() => handleSelectGroup(null)}
+            className={`tap-press shrink-0 px-2.5 py-0.5 rounded-full text-[10px] font-mono border transition ${
+              selectedGroup === null
+                ? 'bg-white/[0.14] border-white/25 text-white font-semibold'
+                : 'bg-white/[0.04] border-white/[0.06] text-white/50 hover:text-white'
+            }`}
+          >
+            Todos
+          </button>
+          {groups.map((grp) => {
+            const active = selectedGroup === grp;
+            return (
+              <button
+                key={grp}
+                type="button"
+                onClick={() => handleSelectGroup(grp)}
+                className={`tap-press shrink-0 px-2.5 py-0.5 rounded-full text-[10px] font-mono border transition ${
+                  active
+                    ? 'bg-white/[0.14] border-white/25 text-white font-semibold'
+                    : 'bg-white/[0.04] border-white/[0.06] text-white/50 hover:text-white'
+                }`}
+              >
+                {grp}
               </button>
             );
           })}
         </div>
 
         {/* Active Case Card */}
-        <div className="tagda-scramble-box rounded-2xl p-3 space-y-2.5">
+        <div className="tagda-scramble-box rounded-2xl p-3 space-y-2">
           <div className="flex items-center justify-between gap-2">
             <span className="text-sm font-bold text-white truncate">
               {currentCase.name}
             </span>
-            <div className="flex items-center gap-1.5 shrink-0">
+            <div className="flex items-center gap-1 shrink-0">
               <span
                 data-testid="yellow-top-badge"
                 className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-amber-300/15 border border-amber-300/35 text-amber-200"
@@ -162,51 +242,115 @@ export function TrainerModal({
             <div
               ref={cubeHolderRef}
               data-testid="trainer-cube-preview"
-              className="w-[144px] h-[144px] flex items-center justify-center"
+              className="w-[136px] h-[136px] flex items-center justify-center"
             />
           </div>
 
           <div className="space-y-1.5 text-xs">
-            <div className="bg-black/25 rounded-xl px-2.5 py-2 border border-white/[0.06]">
+            <div className="bg-black/25 rounded-xl px-2.5 py-1.5 border border-white/[0.06]">
               <div className="text-[9px] font-mono uppercase tracking-wider text-white/40 mb-0.5">
-                Setup (Embaralhar)
+                Setup (Segure com Amarelo em cima)
               </div>
               <div
                 data-testid="trainer-setup-alg"
-                className="font-mono text-white/90 leading-snug select-text"
+                className="font-mono text-[11px] text-white/90 leading-snug select-text"
               >
                 {currentCase.setup}
               </div>
             </div>
 
-            <div className="bg-black/25 rounded-xl px-2.5 py-2 border border-white/[0.06]">
+            <div className="bg-black/25 rounded-xl px-2.5 py-1.5 border border-white/[0.06]">
               <div className="flex items-center justify-between mb-0.5">
-                <span className="text-[9px] font-mono uppercase tracking-wider text-white/40">
-                  Algoritmo Sugerido
+                <span className="text-[9px] font-mono uppercase tracking-wider text-white/40 flex items-center gap-1.5">
+                  <span>Algoritmo</span>
+                  {customAlg && (
+                    <span className="px-1.5 rounded bg-emerald-400/15 text-emerald-200 normal-case">
+                      Personalizado
+                    </span>
+                  )}
                 </span>
-                <button
-                  type="button"
-                  onClick={() => setShowAlgorithm((v) => !v)}
-                  className="text-[10px] font-mono text-white/55 hover:text-white"
+                <div className="flex items-center gap-2 text-[10px] font-mono">
+                  {!editingAlg && (
+                    <button
+                      type="button"
+                      data-testid="edit-alg-btn"
+                      onClick={handleStartEditAlg}
+                      className="text-white/55 hover:text-white"
+                    >
+                      editar
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => setShowAlgorithm((v) => !v)}
+                    className="text-white/55 hover:text-white"
+                  >
+                    {showAlgorithm ? 'ocultar' : 'revelar'}
+                  </button>
+                </div>
+              </div>
+
+              {editingAlg ? (
+                <form onSubmit={handleSaveAlg} className="space-y-1.5 mt-1">
+                  <input
+                    type="text"
+                    data-testid="custom-alg-input"
+                    value={algDraft}
+                    onChange={(e) => setAlgDraft(e.target.value)}
+                    placeholder="Digite seu algoritmo..."
+                    className="w-full bg-white/[0.08] border border-white/20 rounded-lg px-2 py-1 font-mono text-[11px] text-white focus:outline-none"
+                  />
+                  <div className="flex items-center justify-between gap-1.5 text-[10px]">
+                    {customAlg ? (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          onSaveCustomAlgorithm(currentCase.id, null);
+                          setEditingAlg(false);
+                        }}
+                        className="text-amber-200/80 hover:text-amber-200 font-mono"
+                      >
+                        restaurar padrão
+                      </button>
+                    ) : (
+                      <span />
+                    )}
+                    <div className="flex items-center gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => setEditingAlg(false)}
+                        className="px-2 py-0.5 rounded bg-white/[0.07] text-white/70"
+                      >
+                        Cancelar
+                      </button>
+                      <button
+                        type="submit"
+                        data-testid="save-custom-alg-btn"
+                        className="px-2.5 py-0.5 rounded bg-white text-slate-950 font-bold"
+                      >
+                        Salvar
+                      </button>
+                    </div>
+                  </div>
+                </form>
+              ) : (
+                <div
+                  data-testid="trainer-active-alg"
+                  style={{ color: showAlgorithm ? accentColor : undefined }}
+                  className={`font-mono text-[11px] font-semibold leading-snug ${
+                    showAlgorithm ? '' : 'text-white/25 italic'
+                  }`}
                 >
-                  {showAlgorithm ? 'ocultar' : 'revelar'}
-                </button>
-              </div>
-              <div
-                style={{ color: showAlgorithm ? accentColor : undefined }}
-                className={`font-mono font-semibold leading-snug ${
-                  showAlgorithm ? '' : 'text-white/25 italic'
-                }`}
-              >
-                {showAlgorithm
-                  ? currentCase.algorithm
-                  : 'Toque em revelar para ver'}
-              </div>
+                  {showAlgorithm
+                    ? displayedAlgorithm
+                    : 'Toque em revelar para ver'}
+                </div>
+              )}
             </div>
           </div>
 
           {/* Action Buttons */}
-          <div className="grid grid-cols-2 gap-2 pt-1">
+          <div className="grid grid-cols-2 gap-2 pt-0.5">
             <button
               type="button"
               onClick={handleNextRandom}
@@ -235,23 +379,30 @@ export function TrainerModal({
         {/* Compact Case Selector List */}
         <div className="flex-1 min-h-0 overflow-y-auto no-scrollbar space-y-1 pr-0.5">
           <div className="text-[10px] font-mono uppercase tracking-wider text-white/35 px-1">
-            Todos os casos ({casesInCat.length})
+            Casos ({visibleCases.length})
           </div>
-          <div className="grid grid-cols-2 gap-1.5">
-            {casesInCat.map((item) => {
+          <div className="grid grid-cols-3 gap-1">
+            {visibleCases.map((item) => {
               const selected = item.id === currentCase.id;
+              const isCustomized = Boolean(customAlgorithms[item.id]);
               return (
                 <button
                   key={item.id}
                   type="button"
-                  onClick={() => setCurrentCase(item)}
-                  className={`tap-row px-2.5 py-1.5 rounded-xl text-left text-[11px] font-medium border transition ${
+                  onClick={() => {
+                    setEditingAlg(false);
+                    setCurrentCase(item);
+                  }}
+                  className={`tap-row px-2 py-1.5 rounded-xl text-left text-[10px] font-mono border transition flex items-center justify-between gap-1 ${
                     selected
-                      ? 'bg-white/[0.12] border-white/25 text-white'
+                      ? 'bg-white/[0.14] border-white/30 text-white font-bold'
                       : 'bg-white/[0.03] border-white/[0.06] text-white/65 hover:text-white'
                   }`}
                 >
-                  <div className="truncate">{item.name}</div>
+                  <span className="truncate">{item.name}</span>
+                  {isCustomized && (
+                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 shrink-0" />
+                  )}
                 </button>
               );
             })}

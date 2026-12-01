@@ -35,6 +35,7 @@ export default function App() {
     state,
     activeSession,
     allSessions,
+    customAlgorithms,
     setEvent,
     selectSession,
     createSession,
@@ -42,6 +43,7 @@ export default function App() {
     togglePenalty,
     deleteSolve,
     updateSettings,
+    setCustomAlgorithm,
   } = useStore();
 
   useWakeLock(state.settings.keepAwake);
@@ -291,6 +293,8 @@ export default function App() {
       <TrainerModal
         open={trainerOpen}
         accentColor={state.settings.accentColor}
+        customAlgorithms={customAlgorithms}
+        onSaveCustomAlgorithm={setCustomAlgorithm}
         onClose={() => setTrainerOpen(false)}
         onLoadIntoTimer={(setup, label) => handleLoadScramble(setup, label)}
       />
