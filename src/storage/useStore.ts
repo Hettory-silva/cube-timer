@@ -30,7 +30,9 @@ export interface ThemePreset {
   id: ThemeId;
   name: string;
   bg: string;
+  bgGradient: string;
   surface: string;
+  menuBg: string;
   textPrimary: string;
   textMuted: string;
   defaultAccent: AccentColor;
@@ -42,7 +44,10 @@ export const THEME_PRESETS: Record<ThemeId, ThemePreset> = {
     id: 'obsidian',
     name: 'Tagda Aurora',
     bg: '#110e24',
-    surface: 'rgba(15, 18, 38, 0.52)',
+    bgGradient:
+      'radial-gradient(ellipse 72% 54% at 58% 36%, rgba(45, 178, 158, 0.44) 0%, rgba(36, 138, 136, 0.18) 45%, transparent 74%), radial-gradient(ellipse 65% 50% at 36% 62%, rgba(88, 62, 196, 0.32) 0%, transparent 70%), radial-gradient(ellipse 80% 60% at 50% 50%, rgba(17, 14, 36, 0.4) 0%, rgba(11, 9, 24, 0.88) 100%)',
+    surface: 'rgba(14, 15, 32, 0.58)',
+    menuBg: 'rgba(18, 19, 40, 0.96)',
     textPrimary: '#eef2ff',
     textMuted: '#94a3b8',
     defaultAccent: '#c4b5fd',
@@ -51,45 +56,60 @@ export const THEME_PRESETS: Record<ThemeId, ThemePreset> = {
     id: 'cyber',
     name: 'Cyber Neon',
     bg: '#050b14',
-    surface: 'rgba(0,240,255,0.06)',
+    bgGradient:
+      'radial-gradient(ellipse 70% 52% at 55% 32%, rgba(0, 240, 255, 0.18) 0%, rgba(14, 116, 144, 0.1) 48%, transparent 75%), radial-gradient(ellipse 60% 48% at 32% 68%, rgba(56, 189, 248, 0.14) 0%, transparent 72%)',
+    surface: 'rgba(6, 18, 32, 0.72)',
+    menuBg: 'rgba(7, 18, 34, 0.96)',
     textPrimary: '#ecfeff',
-    textMuted: '#64748b',
+    textMuted: '#7aa2b8',
     defaultAccent: '#00f0ff',
   },
   amethyst: {
     id: 'amethyst',
     name: 'Ametista',
     bg: '#0c0617',
-    surface: 'rgba(167,139,250,0.07)',
+    bgGradient:
+      'radial-gradient(ellipse 70% 54% at 55% 34%, rgba(167, 139, 250, 0.24) 0%, rgba(109, 40, 217, 0.12) 48%, transparent 75%), radial-gradient(ellipse 62% 50% at 30% 68%, rgba(244, 114, 182, 0.14) 0%, transparent 72%)',
+    surface: 'rgba(20, 10, 38, 0.72)',
+    menuBg: 'rgba(22, 11, 42, 0.96)',
     textPrimary: '#f5f3ff',
-    textMuted: '#7c6f99',
+    textMuted: '#9f8ec4',
     defaultAccent: '#a78bfa',
   },
   sunset: {
     id: 'sunset',
     name: 'Sunset',
     bg: '#13080e',
-    surface: 'rgba(251,146,60,0.07)',
+    bgGradient:
+      'radial-gradient(ellipse 72% 52% at 56% 34%, rgba(251, 146, 60, 0.22) 0%, rgba(194, 65, 12, 0.11) 48%, transparent 75%), radial-gradient(ellipse 62% 48% at 34% 66%, rgba(244, 63, 94, 0.16) 0%, transparent 72%)',
+    surface: 'rgba(30, 12, 22, 0.72)',
+    menuBg: 'rgba(32, 13, 24, 0.96)',
     textPrimary: '#fff7ed',
-    textMuted: '#9a7b6c',
+    textMuted: '#b89485',
     defaultAccent: '#fb923c',
   },
   emerald: {
     id: 'emerald',
     name: 'Matrix',
     bg: '#040e09',
-    surface: 'rgba(52,211,153,0.06)',
+    bgGradient:
+      'radial-gradient(ellipse 72% 52% at 55% 34%, rgba(52, 211, 153, 0.2) 0%, rgba(5, 150, 105, 0.1) 48%, transparent 75%), radial-gradient(ellipse 60% 48% at 32% 66%, rgba(45, 212, 191, 0.14) 0%, transparent 72%)',
+    surface: 'rgba(6, 24, 16, 0.72)',
+    menuBg: 'rgba(7, 26, 18, 0.96)',
     textPrimary: '#ecfdf5',
-    textMuted: '#5e8c76',
+    textMuted: '#74a890',
     defaultAccent: '#34d399',
   },
   frost: {
     id: 'frost',
     name: 'Claro Frost',
     bg: '#f1f5f9',
-    surface: 'rgba(15,23,42,0.06)',
+    bgGradient:
+      'radial-gradient(ellipse 75% 55% at 55% 28%, rgba(37, 99, 235, 0.08) 0%, transparent 70%), radial-gradient(ellipse 65% 50% at 30% 70%, rgba(14, 165, 233, 0.07) 0%, transparent 70%)',
+    surface: 'rgba(255, 255, 255, 0.85)',
+    menuBg: 'rgba(255, 255, 255, 0.96)',
     textPrimary: '#0f172a',
-    textMuted: '#64748b',
+    textMuted: '#475569',
     defaultAccent: '#2563eb',
     isLight: true,
   },

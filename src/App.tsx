@@ -214,18 +214,47 @@ export default function App() {
 
   const activeTheme =
     THEME_PRESETS[state.settings.themeId] || THEME_PRESETS.obsidian;
+  const accent = state.settings.accentColor;
+
+  const themeVars = {
+    backgroundColor: activeTheme.bg,
+    backgroundImage: activeTheme.bgGradient,
+    color: activeTheme.textPrimary,
+    '--theme-bg': activeTheme.bg,
+    '--theme-bg-gradient': activeTheme.bgGradient,
+    '--theme-card-bg': activeTheme.surface,
+    '--theme-menu-bg': activeTheme.menuBg,
+    '--theme-scramble-bg': activeTheme.isLight
+      ? 'rgba(255, 255, 255, 0.88)'
+      : activeTheme.surface,
+    '--theme-tile-bg': activeTheme.isLight
+      ? 'rgba(15, 23, 42, 0.045)'
+      : 'rgba(255, 255, 255, 0.04)',
+    '--theme-pill-bg': activeTheme.isLight
+      ? 'rgba(255, 255, 255, 0.78)'
+      : activeTheme.surface,
+    '--theme-border': activeTheme.isLight
+      ? 'rgba(15, 23, 42, 0.12)'
+      : `${accent}26`,
+    '--theme-border-soft': activeTheme.isLight
+      ? 'rgba(15, 23, 42, 0.07)'
+      : 'rgba(255, 255, 255, 0.06)',
+    '--theme-shadow': activeTheme.isLight
+      ? 'rgba(15, 23, 42, 0.14)'
+      : 'rgba(0, 0, 0, 0.65)',
+    '--theme-text': activeTheme.textPrimary,
+    '--theme-text-muted': activeTheme.textMuted,
+    '--theme-accent': accent,
+    '--theme-accent-bg': `${accent}24`,
+    '--theme-accent-border': `${accent}55`,
+  } as React.CSSProperties;
 
   return (
     <div
       data-testid="app-root"
       data-theme={activeTheme.id}
-      style={{
-        backgroundColor: activeTheme.bg,
-        color: activeTheme.textPrimary,
-      }}
-      className={`h-[100dvh] w-full max-w-md mx-auto flex flex-col justify-between overflow-hidden select-none transition-colors duration-300 pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] ${
-        activeTheme.id === 'obsidian' ? 'tagda-aurora-bg' : ''
-      }`}
+      style={themeVars}
+      className="h-[100dvh] w-full max-w-md mx-auto flex flex-col justify-between overflow-hidden select-none transition-colors duration-300 pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]"
     >
       <TopBar
         selectedEvent={state.selectedEvent}

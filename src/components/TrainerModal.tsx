@@ -133,9 +133,9 @@ export function TrainerModal({
   return (
     <div
       data-testid="trainer-modal"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-md p-3.5 animate-popover-spring"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/65 backdrop-blur-md p-3.5 animate-popover-spring"
     >
-      <div className="w-full max-w-sm tagda-bento-card rounded-3xl p-4 space-y-2.5 border border-white/[0.14] text-white max-h-[90dvh] flex flex-col">
+      <div className="w-full max-w-sm theme-menu-panel rounded-3xl p-4 space-y-2.5 max-h-[90dvh] flex flex-col">
         {/* Header */}
         <div className="flex items-center justify-between">
           <div>
@@ -157,7 +157,7 @@ export function TrainerModal({
         </div>
 
         {/* Category Switch with Counts */}
-        <div className="grid grid-cols-3 gap-1 p-1 rounded-full bg-slate-950/50 border border-white/[0.08]">
+        <div className="theme-pill grid grid-cols-3 gap-1 p-1 rounded-full">
           {CATEGORIES.map((cat) => {
             const active = category === cat;
             const count = getCasesByCategory(cat).length;
@@ -192,10 +192,19 @@ export function TrainerModal({
           <button
             type="button"
             onClick={() => handleSelectGroup(null)}
+            style={
+              selectedGroup === null
+                ? {
+                    backgroundColor: `${accentColor}24`,
+                    borderColor: `${accentColor}66`,
+                    color: accentColor,
+                  }
+                : undefined
+            }
             className={`tap-press shrink-0 px-2.5 py-0.5 rounded-full text-[10px] font-mono border transition ${
               selectedGroup === null
-                ? 'bg-white/[0.14] border-white/25 text-white font-semibold'
-                : 'bg-white/[0.04] border-white/[0.06] text-white/50 hover:text-white'
+                ? 'font-bold'
+                : 'bg-white/[0.04] border-white/[0.08] text-white/55 hover:text-white'
             }`}
           >
             Todos
@@ -207,10 +216,19 @@ export function TrainerModal({
                 key={grp}
                 type="button"
                 onClick={() => handleSelectGroup(grp)}
+                style={
+                  active
+                    ? {
+                        backgroundColor: `${accentColor}24`,
+                        borderColor: `${accentColor}66`,
+                        color: accentColor,
+                      }
+                    : undefined
+                }
                 className={`tap-press shrink-0 px-2.5 py-0.5 rounded-full text-[10px] font-mono border transition ${
                   active
-                    ? 'bg-white/[0.14] border-white/25 text-white font-semibold'
-                    : 'bg-white/[0.04] border-white/[0.06] text-white/50 hover:text-white'
+                    ? 'font-bold'
+                    : 'bg-white/[0.04] border-white/[0.08] text-white/55 hover:text-white'
                 }`}
               >
                 {grp}
@@ -386,19 +404,28 @@ export function TrainerModal({
               const selected = item.id === currentCase.id;
               const isCustomized = Boolean(customAlgorithms[item.id]);
               return (
-                <button
-                  key={item.id}
-                  type="button"
-                  onClick={() => {
-                    setEditingAlg(false);
-                    setCurrentCase(item);
-                  }}
-                  className={`tap-row px-2 py-1.5 rounded-xl text-left text-[10px] font-mono border transition flex items-center justify-between gap-1 ${
-                    selected
-                      ? 'bg-white/[0.14] border-white/30 text-white font-bold'
-                      : 'bg-white/[0.03] border-white/[0.06] text-white/65 hover:text-white'
-                  }`}
-                >
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => {
+                      setEditingAlg(false);
+                      setCurrentCase(item);
+                    }}
+                    style={
+                      selected
+                        ? {
+                            backgroundColor: `${accentColor}24`,
+                            borderColor: `${accentColor}66`,
+                            color: accentColor,
+                          }
+                        : undefined
+                    }
+                    className={`tap-row px-2 py-1.5 rounded-xl text-left text-[10px] font-mono border transition flex items-center justify-between gap-1 ${
+                      selected
+                        ? 'font-bold'
+                        : 'bg-white/[0.04] border-white/[0.08] text-white/65 hover:text-white'
+                    }`}
+                  >
                   <span className="truncate">{item.name}</span>
                   {isCustomized && (
                     <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 shrink-0" />

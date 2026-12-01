@@ -324,4 +324,33 @@ describe('CubeTimer portrait UI (pt-BR)', () => {
       vi.useRealTimers();
     }
   });
+
+  it('applies selected theme and accent colors dynamically to menus, drawers, and active controls', () => {
+    render(<App />);
+
+    const root = screen.getByTestId('app-root');
+    fireEvent.click(screen.getByLabelText('Aparência'));
+    fireEvent.click(screen.getByTestId('theme-option-cyber'));
+
+    expect(root).toHaveAttribute('data-theme', 'cyber');
+    expect(root.style.getPropertyValue('--theme-accent')).toBe('#00f0ff');
+    expect(root.style.getPropertyValue('--theme-menu-bg')).toContain(
+      'rgba(7, 18, 34'
+    );
+
+    // Switch to Claro Frost (light theme) and verify light menu background + accent
+    fireEvent.click(screen.getByTestId('theme-option-frost'));
+    expect(root).toHaveAttribute('data-theme', 'frost');
+    expect(root.style.getPropertyValue('--theme-accent')).toBe('#2563eb');
+    expect(root.style.getPropertyValue('--theme-menu-bg')).toContain(
+      'rgba(255, 255, 255'
+    );
+
+    // Pick custom accent color Rosa (#f472b6) -> active 15s button must adopt it
+    fireEvent.click(screen.getByLabelText('Cor Rosa'));
+    expect(root.style.getPropertyValue('--theme-accent')).toBe('#f472b6');
+    expect(screen.getByTestId('inspection-toggle').style.color).toBe(
+      'rgb(244, 114, 182)'
+    );
+  });
 });

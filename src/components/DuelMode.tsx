@@ -214,7 +214,7 @@ export function DuelMode({
       </div>
 
       {/* CENTER SHARED SCRAMBLE & SCORE DIVIDER */}
-      <div className="px-4 py-2.5 bg-slate-950/75 backdrop-blur-xl border-y border-white/[0.12] space-y-2 z-10">
+      <div className="theme-menu-panel px-4 py-2.5 border-x-0 space-y-2 z-10">
         <div className="flex items-center justify-between text-[11px] font-mono">
           <span className="text-white/60">
             ⚔️ DUELO 1v1 · {EVENT_LABELS[event]}

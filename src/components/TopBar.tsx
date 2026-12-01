@@ -69,6 +69,7 @@ export function TopBar({
     useState<CubeEvent>(selectedEvent);
 
   const dropdownRef = useRef<HTMLDivElement | null>(null);
+  const accent = settings.accentColor;
 
   const isExtraEventActive = EXTRA_EVENTS.includes(selectedEvent);
   const displayedQuickEvents: CubeEvent[] = isExtraEventActive
@@ -129,6 +130,15 @@ export function TopBar({
     });
   };
 
+  const activeChipStyle = (isActive: boolean): React.CSSProperties | undefined =>
+    isActive
+      ? {
+          backgroundColor: `${accent}24`,
+          borderColor: `${accent}70`,
+          color: accent,
+        }
+      : undefined;
+
   const hasActiveTrainingMode =
     settings.twoHandMode ||
     settings.manualEntry ||
@@ -157,13 +167,15 @@ export function TopBar({
           {/* Compact Sliding Event Selector */}
           <div
             title="Cubo da sessão"
-            className="relative grid grid-cols-4 w-[144px] p-0.5 rounded-full bg-slate-950/45 border border-white/[0.08] backdrop-blur-md overflow-hidden shrink-0"
+            className="theme-pill relative grid grid-cols-4 w-[144px] p-0.5 rounded-full overflow-hidden shrink-0"
           >
             <div
               style={{
                 transform: `translateX(${activeEventIndex * 100}%)`,
+                backgroundColor: `${accent}2c`,
+                borderColor: `${accent}55`,
               }}
-              className="pointer-events-none absolute top-0.5 bottom-0.5 left-0.5 w-[calc((100%-4px)/4)] rounded-full bg-white/[0.11] transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]"
+              className="pointer-events-none absolute top-0.5 bottom-0.5 left-0.5 w-[calc((100%-4px)/4)] rounded-full border transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]"
             />
             {displayedQuickEvents.map((ev) => {
               const active = selectedEvent === ev;
@@ -172,10 +184,11 @@ export function TopBar({
                   key={ev}
                   type="button"
                   onClick={() => onSelectEvent(ev)}
-                  className={`tap-press relative z-10 py-1 rounded-full text-[11px] font-medium tracking-tight transition-colors duration-200 ${
+                  style={active ? { color: accent } : undefined}
+                  className={`tap-press relative z-10 py-1 rounded-full text-[11px] tracking-tight transition-colors duration-200 ${
                     active
-                      ? 'text-white font-semibold'
-                      : 'text-white/45 hover:text-white/80'
+                      ? 'font-bold'
+                      : 'font-medium text-white/50 hover:text-white/85'
                   }`}
                 >
                   {SHORT_EVENT_LABELS[ev]}
@@ -203,23 +216,28 @@ export function TopBar({
               type="button"
               data-testid="session-dropdown-trigger"
               onClick={() => setSessionDropdownOpen((o) => !o)}
-              className="tap-press inline-flex items-center gap-1 bg-slate-950/45 hover:bg-slate-950/65 border border-white/[0.08] backdrop-blur-md rounded-full px-2.5 py-1 text-[11px] text-white/80 font-medium active:scale-95 transition-all duration-200 max-w-[96px]"
+              style={
+                sessionDropdownOpen
+                  ? { borderColor: `${accent}70`, color: accent }
+                  : undefined
+              }
+              className="theme-pill tap-press inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] text-white/85 font-medium active:scale-95 transition-all duration-200 max-w-[96px]"
             >
               <span className="truncate">{activeSession.name}</span>
               <span
                 className={`inline-block text-[9px] text-white/45 transition-transform duration-300 ${
-                  sessionDropdownOpen ? 'rotate-180 text-white' : 'rotate-0'
+                  sessionDropdownOpen ? 'rotate-180' : 'rotate-0'
                 }`}
               >
                 ▾
               </span>
             </button>
 
-            {/* Floating Glass Dropdown with Staggered Reveal */}
+            {/* Floating Glass Dropdown matching Selected Theme & Accent */}
             <div
               data-testid="session-dropdown-menu"
               data-open={sessionDropdownOpen ? 'true' : 'false'}
-              className={`absolute left-0 top-full mt-1.5 w-52 p-1.5 rounded-2xl bg-[#121328]/95 border border-white/[0.1] backdrop-blur-xl shadow-2xl origin-top-left transition-all duration-250 ease-[cubic-bezier(0.22,1,0.36,1)] z-50 ${
+              className={`theme-menu-panel absolute left-0 top-full mt-1.5 w-52 p-1.5 rounded-2xl origin-top-left transition-all duration-250 ease-[cubic-bezier(0.22,1,0.36,1)] z-50 ${
                 sessionDropdownOpen
                   ? 'opacity-100 scale-100 translate-y-0 pointer-events-auto'
                   : 'opacity-0 scale-95 -translate-y-2 pointer-events-none'
@@ -237,6 +255,12 @@ export function TopBar({
                         transitionDelay: sessionDropdownOpen
                           ? `${idx * 25}ms`
                           : '0ms',
+                        ...(isCurrent
+                          ? {
+                              backgroundColor: `${accent}22`,
+                              color: accent,
+                            }
+                          : {}),
                       }}
                       onClick={() => {
                         onSelectSession(s.id);
@@ -248,16 +272,14 @@ export function TopBar({
                           : 'opacity-0 -translate-x-1.5'
                       } ${
                         isCurrent
-                          ? 'bg-white/[0.12] text-white font-semibold'
+                          ? 'font-semibold'
                           : 'text-white/70 hover:bg-white/[0.06] hover:translate-x-0.5 hover:text-white'
                       }`}
                     >
                       <span className="flex items-center gap-2 min-w-0">
                         <span
                           style={{
-                            backgroundColor: isCurrent
-                              ? settings.accentColor
-                              : 'transparent',
+                            backgroundColor: isCurrent ? accent : 'transparent',
                           }}
                           className={`w-1.5 h-1.5 rounded-full shrink-0 transition-transform duration-200 ${
                             isCurrent ? 'scale-100' : 'scale-0'
@@ -265,12 +287,10 @@ export function TopBar({
                         />
                         <span className="truncate">{s.name}</span>
                       </span>
-                      <span className="flex items-center gap-1.5 shrink-0 font-mono text-[10px] text-white/45">
+                      <span className="flex items-center gap-1.5 shrink-0 font-mono text-[10px] opacity-70">
                         <span>{SHORT_EVENT_LABELS[s.event]}</span>
                         <span>· {s.solves.length}</span>
-                        {isCurrent && (
-                          <span style={{ color: settings.accentColor }}>✓</span>
-                        )}
+                        {isCurrent && <span style={{ color: accent }}>✓</span>}
                       </span>
                     </button>
                   );
@@ -281,7 +301,7 @@ export function TopBar({
                   type="button"
                   aria-label="Nova sessão"
                   onClick={handleOpenCreateSession}
-                  className="tap-row w-full px-2.5 py-1.5 rounded-xl text-left text-[11px] font-medium text-white/55 hover:text-white hover:bg-white/[0.06] transition"
+                  className="tap-row w-full px-2.5 py-1.5 rounded-xl text-left text-[11px] font-medium text-white/60 hover:text-white hover:bg-white/[0.06] transition"
                 >
                   + Nova sessão...
                 </button>
@@ -301,10 +321,11 @@ export function TopBar({
                 inspectionEnabled: !settings.inspectionEnabled,
               })
             }
-            className={`tap-press px-2 py-1 rounded-full border text-[11px] font-mono font-medium transition-all duration-200 active:scale-95 ${
+            style={activeChipStyle(settings.inspectionEnabled)}
+            className={`theme-pill tap-press px-2 py-1 rounded-full text-[11px] font-mono font-semibold transition-all duration-200 active:scale-95 ${
               settings.inspectionEnabled
-                ? 'bg-white/[0.1] border-white/[0.16] text-white'
-                : 'bg-slate-950/40 border-white/[0.07] text-white/40 hover:text-white/70'
+                ? ''
+                : 'text-white/45 hover:text-white/80'
             }`}
           >
             15s
@@ -316,17 +337,16 @@ export function TopBar({
             onClick={handleToggleTraining}
             aria-label="Treino e Modos"
             title="Treino, Modos, Cubos Extras e Sensação"
-            className={`tap-press relative p-1.5 rounded-full border active:scale-95 transition-all duration-200 flex items-center justify-center ${
-              showTrainingDrawer
-                ? 'bg-white/[0.15] border-white/[0.22] text-white'
-                : 'bg-slate-950/45 border-white/[0.08] text-white/70 hover:text-white hover:bg-white/[0.1]'
+            style={activeChipStyle(showTrainingDrawer)}
+            className={`theme-pill tap-press relative p-1.5 rounded-full active:scale-95 transition-all duration-200 flex items-center justify-center ${
+              showTrainingDrawer ? '' : 'text-white/70 hover:text-white'
             }`}
           >
             <SlidersHorizontal size={13} strokeWidth={1.75} />
             {hasActiveTrainingMode && (
               <span
-                style={{ backgroundColor: settings.accentColor }}
-                className="absolute -top-0.5 -right-0.5 w-2 h-2 rounded-full ring-2 ring-[#110e24]"
+                style={{ backgroundColor: accent }}
+                className="absolute -top-0.5 -right-0.5 w-2 h-2 rounded-full ring-2 ring-[var(--theme-bg)]"
               />
             )}
           </button>
@@ -336,10 +356,11 @@ export function TopBar({
             onClick={handleToggleAppearance}
             aria-label="Aparência"
             title="Temas e Cores"
-            className="tap-press p-1.5 rounded-full bg-slate-950/45 border border-white/[0.08] hover:bg-white/[0.1] active:scale-95 transition-all duration-200 flex items-center justify-center"
+            style={activeChipStyle(showAppearance)}
+            className="theme-pill tap-press p-1.5 rounded-full active:scale-95 transition-all duration-200 flex items-center justify-center"
           >
             <span
-              style={{ backgroundColor: settings.accentColor }}
+              style={{ backgroundColor: accent }}
               className="w-3 h-3 rounded-full block"
             />
           </button>
@@ -348,10 +369,9 @@ export function TopBar({
             type="button"
             onClick={() => onUpdateSettings({ zenMode: !settings.zenMode })}
             aria-label={settings.zenMode ? 'Sair do Modo Zen' : 'Modo Zen'}
-            className={`tap-press px-2 py-1 rounded-full border text-[11px] font-medium transition-all duration-200 active:scale-95 ${
-              settings.zenMode
-                ? 'bg-white/[0.14] border-white/[0.2] text-white'
-                : 'bg-slate-950/45 border-white/[0.08] text-white/60 hover:text-white'
+            style={activeChipStyle(settings.zenMode)}
+            className={`theme-pill tap-press px-2 py-1 rounded-full text-[11px] font-semibold transition-all duration-200 active:scale-95 ${
+              settings.zenMode ? '' : 'text-white/60 hover:text-white'
             }`}
           >
             {settings.zenMode ? 'Sair' : 'Zen'}
@@ -370,7 +390,7 @@ export function TopBar({
         }`}
       >
         <div className="overflow-hidden">
-          <div className="p-3 rounded-2xl bg-[#121328]/95 border border-white/[0.12] backdrop-blur-xl space-y-3 text-xs shadow-2xl">
+          <div className="theme-menu-panel p-3 rounded-2xl space-y-3 text-xs">
             {/* Quick Special Modes: OLL/PLL Trainer & 1v1 Split-Screen Duel */}
             <div className="grid grid-cols-2 gap-2">
               <button
@@ -381,12 +401,13 @@ export function TopBar({
                   onOpenTrainer();
                 }}
                 style={{
-                  borderColor: `${settings.accentColor}44`,
-                  backgroundColor: `${settings.accentColor}16`,
+                  borderColor: `${accent}66`,
+                  backgroundColor: `${accent}1e`,
+                  color: accent,
                 }}
-                className="tap-press flex items-center justify-center gap-1.5 py-2 px-2.5 rounded-xl border text-white font-semibold text-[11px]"
+                className="tap-press flex items-center justify-center gap-1.5 py-2 px-2.5 rounded-xl border font-bold text-[11px]"
               >
-                <GraduationCap size={14} style={{ color: settings.accentColor }} />
+                <GraduationCap size={14} />
                 <span>Treinar OLL / PLL</span>
               </button>
 
@@ -397,16 +418,21 @@ export function TopBar({
                   setShowTrainingDrawer(false);
                   onOpenDuel();
                 }}
-                className="tap-press flex items-center justify-center gap-1.5 py-2 px-2.5 rounded-xl border border-emerald-400/30 bg-emerald-400/10 text-emerald-100 font-semibold text-[11px]"
+                style={{
+                  borderColor: `${accent}66`,
+                  backgroundColor: `${accent}1e`,
+                  color: accent,
+                }}
+                className="tap-press flex items-center justify-center gap-1.5 py-2 px-2.5 rounded-xl border font-bold text-[11px]"
               >
-                <Swords size={14} className="text-emerald-300" />
+                <Swords size={14} />
                 <span>Duelo 1v1 Local</span>
               </button>
             </div>
 
             {/* Extra WCA Puzzles */}
             <div>
-              <div className="text-[10px] font-mono uppercase tracking-[0.14em] text-white/40 mb-1.5">
+              <div className="text-[10px] font-mono uppercase tracking-[0.14em] text-white/45 mb-1.5">
                 Mais Cubos WCA (3D)
               </div>
               <div className="grid grid-cols-5 gap-1">
@@ -421,10 +447,11 @@ export function TopBar({
                         onSelectEvent(ev);
                         setShowTrainingDrawer(false);
                       }}
+                      style={activeChipStyle(active)}
                       className={`tap-press py-1.5 rounded-xl border text-[10px] font-mono font-semibold transition ${
                         active
-                          ? 'bg-white/[0.16] border-white/30 text-white'
-                          : 'bg-white/[0.03] border-white/[0.06] text-white/60 hover:text-white'
+                          ? ''
+                          : 'bg-white/[0.04] border-white/[0.08] text-white/60 hover:text-white'
                       }`}
                     >
                       {SHORT_EVENT_LABELS[ev]}
@@ -436,7 +463,7 @@ export function TopBar({
 
             {/* Mobile Experience & Timer Modes */}
             <div>
-              <div className="text-[10px] font-mono uppercase tracking-[0.14em] text-white/40 mb-1.5">
+              <div className="text-[10px] font-mono uppercase tracking-[0.14em] text-white/45 mb-1.5">
                 Cronômetro & Celular
               </div>
               <div className="grid grid-cols-3 gap-1.5">
@@ -481,10 +508,11 @@ export function TopBar({
                     onClick={() =>
                       onUpdateSettings({ [item.key]: !item.val })
                     }
-                    className={`tap-press py-1.5 px-2 rounded-xl border text-[11px] font-medium transition ${
+                    style={activeChipStyle(item.val)}
+                    className={`tap-press py-1.5 px-2 rounded-xl border text-[11px] font-semibold transition ${
                       item.val
-                        ? 'bg-white/[0.14] border-white/25 text-white'
-                        : 'bg-white/[0.03] border-white/[0.06] text-white/45 hover:text-white/80'
+                        ? ''
+                        : 'bg-white/[0.04] border-white/[0.08] text-white/50 hover:text-white/85'
                     }`}
                   >
                     {item.label}
@@ -495,7 +523,7 @@ export function TopBar({
 
             {/* Session Goal Selector */}
             <div>
-              <div className="text-[10px] font-mono uppercase tracking-[0.14em] text-white/40 mb-1.5">
+              <div className="text-[10px] font-mono uppercase tracking-[0.14em] text-white/45 mb-1.5">
                 Meta da Sessão
               </div>
               <div className="grid grid-cols-6 gap-1">
@@ -509,19 +537,11 @@ export function TopBar({
                       onClick={() =>
                         onUpdateSettings({ goalTimeMs: preset.ms })
                       }
-                      style={
-                        active && preset.ms !== null
-                          ? {
-                              borderColor: `${settings.accentColor}66`,
-                              backgroundColor: `${settings.accentColor}22`,
-                              color: settings.accentColor,
-                            }
-                          : undefined
-                      }
+                      style={activeChipStyle(active)}
                       className={`tap-press py-1 rounded-lg border text-[10px] font-mono font-semibold transition ${
                         active
-                          ? 'bg-white/[0.12] border-white/25 text-white'
-                          : 'bg-white/[0.03] border-white/[0.06] text-white/50 hover:text-white'
+                          ? ''
+                          : 'bg-white/[0.04] border-white/[0.08] text-white/55 hover:text-white'
                       }`}
                     >
                       {preset.label}
@@ -547,7 +567,7 @@ export function TopBar({
         <div className="overflow-hidden">
           <form
             onSubmit={handleCreateSubmit}
-            className="p-2.5 rounded-2xl bg-[#121328]/95 border border-white/[0.1] backdrop-blur-xl space-y-2 shadow-xl"
+            className="theme-menu-panel p-2.5 rounded-2xl space-y-2"
           >
             <div className="flex items-center gap-2">
               <input
@@ -555,33 +575,38 @@ export function TopBar({
                 value={newSessionName}
                 onChange={(e) => setNewSessionName(e.target.value)}
                 placeholder="Nome da nova sessão..."
-                className="flex-1 bg-white/[0.06] border border-white/[0.08] rounded-full px-3 py-1 text-xs text-white focus:outline-none"
+                className="flex-1 bg-white/[0.06] border border-white/[0.1] rounded-full px-3 py-1 text-xs text-white focus:outline-none"
               />
               <button
                 type="submit"
-                className="tap-press px-3.5 py-1 rounded-full bg-white text-xs font-bold text-slate-950 active:scale-95 transition"
+                style={{ backgroundColor: accent }}
+                className="tap-press px-3.5 py-1 rounded-full text-xs font-bold text-slate-950 active:scale-95 transition"
               >
                 Criar
               </button>
             </div>
 
             <div className="space-y-1 text-[11px]">
-              <span className="text-white/50 pl-1">Cubo da sessão:</span>
+              <span className="text-white/55 pl-1">Cubo da sessão:</span>
               <div className="grid grid-cols-5 gap-1">
-                {ALL_EVENTS.map((ev) => (
-                  <button
-                    key={ev}
-                    type="button"
-                    onClick={() => setNewSessionEvent(ev)}
-                    className={`tap-press py-1 rounded-lg text-[10px] font-semibold transition-colors ${
-                      newSessionEvent === ev
-                        ? 'bg-white/[0.16] text-white'
-                        : 'bg-white/[0.04] text-white/45 hover:text-white'
-                    }`}
-                  >
-                    {SHORT_EVENT_LABELS[ev]}
-                  </button>
-                ))}
+                {ALL_EVENTS.map((ev) => {
+                  const active = newSessionEvent === ev;
+                  return (
+                    <button
+                      key={ev}
+                      type="button"
+                      onClick={() => setNewSessionEvent(ev)}
+                      style={activeChipStyle(active)}
+                      className={`tap-press py-1 rounded-lg border text-[10px] font-semibold transition-colors ${
+                        active
+                          ? ''
+                          : 'bg-white/[0.04] border-white/[0.08] text-white/50 hover:text-white'
+                      }`}
+                    >
+                      {SHORT_EVENT_LABELS[ev]}
+                    </button>
+                  );
+                })}
               </div>
             </div>
           </form>
@@ -599,7 +624,7 @@ export function TopBar({
         }`}
       >
         <div className="overflow-hidden">
-          <div className="p-3 rounded-2xl bg-[#121328]/95 border border-white/[0.1] backdrop-blur-xl space-y-3 text-xs shadow-2xl">
+          <div className="theme-menu-panel p-3 rounded-2xl space-y-3 text-xs">
             <div className="grid grid-cols-3 gap-1.5">
               {(Object.keys(THEME_PRESETS) as ThemeId[]).map((tId) => {
                 const preset = THEME_PRESETS[tId];
@@ -608,11 +633,13 @@ export function TopBar({
                   <button
                     key={tId}
                     type="button"
+                    data-testid={`theme-option-${tId}`}
                     onClick={() => handleSelectTheme(tId)}
-                    className={`tap-press flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border text-[11px] font-medium transition-all duration-200 active:scale-95 ${
+                    style={activeChipStyle(isSelected)}
+                    className={`tap-press flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border text-[11px] font-semibold transition-all duration-200 active:scale-95 ${
                       isSelected
-                        ? 'border-white/30 bg-white/[0.12] text-white'
-                        : 'border-white/[0.06] bg-white/[0.03] text-white/55 hover:text-white'
+                        ? ''
+                        : 'border-white/[0.08] bg-white/[0.04] text-white/60 hover:text-white'
                     }`}
                   >
                     <span
@@ -628,7 +655,7 @@ export function TopBar({
               })}
             </div>
 
-            <div className="flex items-center justify-between pt-2 border-t border-white/[0.07]">
+            <div className="flex items-center justify-between pt-2 border-t border-white/[0.08]">
               <div className="flex items-center gap-2">
                 {ACCENT_PALETTE.map((item) => (
                   <button
@@ -642,7 +669,7 @@ export function TopBar({
                     style={{ backgroundColor: item.color }}
                     className={`tap-press w-4 h-4 rounded-full transition-all duration-200 ${
                       settings.accentColor === item.color
-                        ? 'scale-125 ring-2 ring-white'
+                        ? 'scale-125 ring-2 ring-[var(--theme-text)]'
                         : 'opacity-65 hover:opacity-100'
                     }`}
                   />
@@ -654,10 +681,11 @@ export function TopBar({
                 onClick={() =>
                   onUpdateSettings({ glowEnabled: !settings.glowEnabled })
                 }
-                className={`tap-press px-2.5 py-1 rounded-full border text-[11px] font-medium transition-all ${
+                style={activeChipStyle(settings.glowEnabled)}
+                className={`tap-press px-2.5 py-1 rounded-full border text-[11px] font-semibold transition-all ${
                   settings.glowEnabled
-                    ? 'bg-white/[0.12] border-white/[0.2] text-white'
-                    : 'bg-white/[0.03] border-white/[0.06] text-white/45'
+                    ? ''
+                    : 'bg-white/[0.04] border-white/[0.08] text-white/50'
                 }`}
               >
                 Glow {settings.glowEnabled ? 'ON' : 'OFF'}
