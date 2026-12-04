@@ -2,6 +2,8 @@
 
 Cronômetro de speedcubing para **Android** e **Web**, com cubo 3D interativo, 119 algoritmos CFOP e modo duelo 1v1.
 
+> **Vibecoding & Open Source:** Este projeto foi feito com *vibecoding* e código aberto para que qualquer pessoa possa baixar, clonar, adaptar e modificar o app do seu próprio jeito — trocando cores, algoritmos, modos de treino ou criando novas ideias livremente.
+
 <p align="center">
   <img src="./docs/screenshots/preview.png" alt="CubeTimer" width="300" />
 </p>
